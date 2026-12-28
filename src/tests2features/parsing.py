@@ -1,4 +1,4 @@
-"""Parsing of ``//!`` headers and ``///`` test-level annotation blocks."""
+"""Parsing of annotation blocks: ``//!``/``///`` for Rust, ``#`` for Python."""
 
 import re
 from dataclasses import dataclass, field
@@ -7,6 +7,7 @@ _TAG_RE = re.compile(r"^@([A-Za-z_][A-Za-z0-9_]*)\b\s*(.*)$")
 _FN_RE = re.compile(
     r"^\s*(?:pub\s+)?(?:async\s+)?fn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\("
 )
+_PY_TEST_RE = re.compile(r"^\s*def\s+(test_[A-Za-z0-9_]*)\s*\(")
 
 
 def normalize(text):
@@ -140,7 +141,7 @@ def _handle_test(lines, test_idx, block, block_line, parsed):
     found = _find_fn(lines, test_idx + 1)
     if found is None:
         parsed.errors.append(
-            ParseError(line=test_idx + 1, message="#[test] without a parseable fn")
+            ParseError(line=test_idx + 1, message="test without a parseable definition")
         )
         return
     if block:
@@ -193,7 +194,7 @@ def parse_text(text):
                     parsed.errors.append(
                         ParseError(
                             line=idx + 1,
-                            message="annotation block is not directly above a #[test]",
+                            message="annotation block is not directly above a test",
                         )
                     )
                 idx = j
@@ -202,6 +203,84 @@ def parse_text(text):
             seen_test = True
             _handle_test(lines, idx, None, 0, parsed)
             idx += 1
+            continue
+        idx += 1
+    return parsed
+
+
+def _is_py_comment(line):
+    return line.lstrip().startswith("#")
+
+
+def _is_py_decorator(line):
+    return line.lstrip().startswith("@")
+
+
+def _record_py_test(lines, def_idx, block, block_line, parsed):
+    """Record the ``def test_`` at *def_idx*; *block* may be None/empty."""
+    match = _PY_TEST_RE.match(lines[def_idx])
+    if match is None:
+        parsed.errors.append(
+            ParseError(line=def_idx + 1, message="test without a parseable definition")
+        )
+        return
+    if block:
+        parsed.tests.append(
+            ParsedTest(
+                annotations=dict(block),
+                name=match.group(1),
+                fn_line=def_idx + 1,
+                block_line=block_line,
+            )
+        )
+    # No (parseable) annotation block: the def test_ stays ignored.
+
+
+def parse_python_text(text):
+    """Parse one Python file's text into a :class:`ParsedFile`."""
+    lines = text.splitlines()
+    parsed = ParsedFile()
+    header_seen = False
+    seen_test = False
+    idx = 0
+    while idx < len(lines):
+        if idx == 0 and _is_py_comment(lines[idx]):
+            run = []
+            j = idx
+            while j < len(lines) and _is_py_comment(lines[j]):
+                run.append(lines[j])
+                j += 1
+            parsed.header = AnnotationBlock(
+                annotations=parse_block(run, "#"), line=idx + 1
+            )
+            header_seen = True
+            idx = j
+            continue
+        if _is_py_comment(lines[idx]):
+            run = []
+            j = idx
+            while j < len(lines) and _is_py_comment(lines[j]):
+                run.append(lines[j])
+                j += 1
+            annotations = parse_block(run, "#")
+            k = j
+            while k < len(lines) and (
+                not lines[k].strip() or _is_py_decorator(lines[k])
+            ):
+                k += 1
+            if k < len(lines) and lines[k].lstrip().startswith("def test_"):
+                seen_test = True
+                _record_py_test(lines, k, annotations, idx + 1, parsed)
+                idx = k + 1
+            else:
+                if annotations:
+                    parsed.errors.append(
+                        ParseError(
+                            line=idx + 1,
+                            message="annotation block is not directly above a test",
+                        )
+                    )
+                idx = j
             continue
         idx += 1
     return parsed

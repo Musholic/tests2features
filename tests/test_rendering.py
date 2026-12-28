@@ -1,3 +1,8 @@
+# @category Rendering
+# @category_desc Rendering turns resolved features into AsciiDoc.
+# @feature Catalog rendering
+# @description Resolved categories and features render as sorted headings,
+#   case bullets, and footnotes with optional base-url links.
 import sys
 import unittest
 from pathlib import Path
@@ -15,6 +20,7 @@ def _render(pairs, base_url=None):
 
 
 class TestRendering(unittest.TestCase):
+    # @case Base-url footnotes link to source lines
     def test_base_url_link_format(self):
         out = _render(
             [("tests/x.rs",
@@ -27,6 +33,7 @@ class TestRendering(unittest.TestCase):
             out,
         )
 
+    # @case Direct features sort before subcategorized ones
     def test_direct_feature_before_subcategorized_and_heading_levels(self):
         out = _render([
             ("a.rs",
@@ -40,6 +47,7 @@ class TestRendering(unittest.TestCase):
         self.assertLess(out.index("=== Sub"), out.index("==== Sub feature"))
         self.assertEqual(out.count("== Cat"), 1)
 
+    # @case Category descriptions render once per category
     def test_category_only_header_category_desc_renders_once(self):
         out = _render([
             ("a.rs",
@@ -56,6 +64,7 @@ class TestRendering(unittest.TestCase):
         self.assertLess(out.index("Cat intro."), out.index("=== Alpha"))
         self.assertIn("=== Beta", out)
 
+    # @case Case-less features footnote on the description
     def test_no_case_description_footnote_inserts_period_and_sorts(self):
         out = _render([
             ("b.rs",
@@ -72,6 +81,7 @@ class TestRendering(unittest.TestCase):
         )
         self.assertNotIn("* ", out)
 
+    # @case Period-ended descriptions get no double period
     def test_period_ended_description_no_double_period(self):
         out = _render([
             ("a.rs",
@@ -82,6 +92,7 @@ class TestRendering(unittest.TestCase):
         self.assertIn("Done.footnote:[`a.rs`: `only`]", out)
         self.assertNotIn("Done..footnote", out)
 
+    # @case Period-ended cases get no double punctuation
     def test_case_ending_with_period_no_double_punctuation(self):
         out = _render([
             ("a.rs",
@@ -92,6 +103,7 @@ class TestRendering(unittest.TestCase):
         self.assertIn("* Done.footnote:[`a.rs`: `only`]", out)
         self.assertNotIn("* Done..footnote", out)
 
+    # @case Cases sort and case-less tests footnote the description
     def test_cases_sorted_and_no_case_footnote_on_description(self):
         out = _render([
             ("a.rs",

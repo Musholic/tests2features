@@ -1,0 +1,103 @@
+== Catalog generation
+
+The generator turns annotations into AsciiDoc.
+
+=== Python annotation parsing
+
+Python files are parsed for # annotation blocks so the catalog covers Python suites as well as Rust ones.
+
+* Class methods are recognised.footnote:[`tests/test_integration.py`: `test_method`]
+* Module-level tests are recognised.footnote:[`tests/test_integration.py`: `test_module_level`]
+
+== Integration
+
+End-to-end CLI runs over fixture inputs.
+
+=== Command-line generation
+
+The CLI renders golden AsciiDoc from annotated fixtures and writes nothing when validation fails.
+
+* A run without features writes an empty file.footnote:[`tests/test_integration.py`: `test_zero_features_writes_empty_file`]
+* Combined runs sort categories.footnote:[`tests/test_integration.py`: `test_combined_run_fuse_sorts_before_server`]
+* FUSE fixture renders the golden catalog.footnote:[`tests/test_integration.py`: `test_fuse_fixture_golden`]
+* Python fixture renders the golden catalog.footnote:[`tests/test_integration.py`: `test_python_fixture_golden`]
+* Python validation failures write nothing.footnote:[`tests/test_integration.py`: `test_python_validation_failure_writes_nothing`]
+* Validation failures are sorted and write nothing.footnote:[`tests/test_integration.py`: `test_validation_failure_sorted_and_no_output`]
+
+== Parsing
+
+Parsing turns annotated source into ParsedFile structures.
+
+=== Annotation parsing
+
+Annotation blocks attach to the test directly below them, inherit file-header defaults, and report misplaced or unparseable constructs as language-neutral errors.
+
+* A Python block not above a test errors neutrally.footnote:[`tests/test_parsing.py`: `test_python_block_not_directly_above_test_errors`]
+* A Python def without a parseable signature errors.footnote:[`tests/test_parsing.py`: `test_python_test_without_parseable_definition_errors`]
+* A block attaches only when directly above a test.footnote:[`tests/test_parsing.py`: `test_block_only_attaches_immediately_above_test`]
+* A header after the first test is ignored.footnote:[`tests/test_parsing.py`: `test_header_after_first_test_is_ignored`]
+* A leading header run and module-level Python tests.footnote:[`tests/test_parsing.py`: `test_python_header_and_module_level_test`]
+* A prose-only run above a non-test is not an orphan.footnote:[`tests/test_parsing.py`: `test_prose_only_run_above_non_test_is_not_orphan`]
+* A test without a parseable definition errors at the test line.footnote:[`tests/test_parsing.py`: `test_test_without_parseable_fn_errors_at_test_line_and_adds_no_test`]
+* Decorator and blank lines between block and def are skipped.footnote:[`tests/test_parsing.py`: `test_python_decorator_and_blank_lines_skipped`]
+* Prose without a tag is ignored and the last tag wins.footnote:[`tests/test_parsing.py`: `test_prose_without_tag_ignored_and_last_tag_wins`]
+* Python blocks above indented class methods attach.footnote:[`tests/test_parsing.py`: `test_python_block_above_indented_test_in_class`]
+* Rust fn variants and attribute lines are skipped.footnote:[`tests/test_parsing.py`: `test_fn_variants_and_skipped_lines`]
+
+== Rendering
+
+Rendering turns resolved features into AsciiDoc.
+
+=== Catalog rendering
+
+Resolved categories and features render as sorted headings, case bullets, and footnotes with optional base-url links.
+
+* Base-url footnotes link to source lines.footnote:[`tests/test_rendering.py`: `test_base_url_link_format`]
+* Case-less features footnote on the description.footnote:[`tests/test_rendering.py`: `test_no_case_description_footnote_inserts_period_and_sorts`]
+* Cases sort and case-less tests footnote the description.footnote:[`tests/test_rendering.py`: `test_cases_sorted_and_no_case_footnote_on_description`]
+* Category descriptions render once per category.footnote:[`tests/test_rendering.py`: `test_category_only_header_category_desc_renders_once`]
+* Direct features sort before subcategorized ones.footnote:[`tests/test_rendering.py`: `test_direct_feature_before_subcategorized_and_heading_levels`]
+* Period-ended cases get no double punctuation.footnote:[`tests/test_rendering.py`: `test_case_ending_with_period_no_double_punctuation`]
+* Period-ended descriptions get no double period.footnote:[`tests/test_rendering.py`: `test_period_ended_description_no_double_period`]
+
+== Resolution
+
+Resolution merges parsed annotations into categories and features.
+
+=== Annotation resolution
+
+Test blocks inherit header defaults, merge across files, and deduplicate cases and backings per feature.
+
+* A description on a second file counts.footnote:[`tests/test_resolution.py`: `test_description_defined_on_second_file_counts`]
+* Blocks inherit header defaults and override them.footnote:[`tests/test_resolution.py`: `test_inheritance_and_override`]
+* Case whitespace normalises before merging.footnote:[`tests/test_resolution.py`: `test_case_whitespace_normalised_merges_and_sorts`]
+* Cases merge and dedupe across files.footnote:[`tests/test_resolution.py`: `test_merge_across_files_case_merge_and_dedupe`]
+* Category descriptions take the first seen value.footnote:[`tests/test_resolution.py`: `test_category_desc_from_second_file_first_seen`]
+* Duplicate backings under different features create no feature.footnote:[`tests/test_resolution.py`: `test_duplicate_backing_different_feature_creates_no_feature`]
+* Header feature descriptions resolve across files.footnote:[`tests/test_resolution.py`: `test_header_feature_description_without_category_resolves_across_files`]
+* Header-only descriptions fill the first resolving test.footnote:[`tests/test_resolution.py`: `test_header_only_description_and_category_desc_fill_first_resolving_test`]
+* Header-only descriptions wait for a resolved test.footnote:[`tests/test_resolution.py`: `test_header_only_description_waits_for_fully_resolved_test`]
+
+== Validation
+
+Validation checks annotations before anything is written.
+
+=== Annotation validation
+
+Features need categories and descriptions, tags without a feature dangle, and conflicting values report at the later occurrence.
+
+* A case without a feature dangles.footnote:[`tests/test_validation.py`: `test_dangling_case`]
+* A category without a feature dangles.footnote:[`tests/test_validation.py`: `test_dangling_category`]
+* A description without a feature dangles.footnote:[`tests/test_validation.py`: `test_dangling_description`]
+* A feature without a category errors at the block line.footnote:[`tests/test_validation.py`: `test_missing_category_at_block_line`]
+* A feature without a description errors at its first backing.footnote:[`tests/test_validation.py`: `test_missing_description_at_first_backing_block`]
+* Conflicting category descriptions report at the later block.footnote:[`tests/test_validation.py`: `test_conflicting_category_desc_at_later_sorted_block`]
+* Conflicting descriptions report at the later block.footnote:[`tests/test_validation.py`: `test_conflicting_description_at_later_block`]
+* Equal category descriptions after normalisation do not conflict.footnote:[`tests/test_validation.py`: `test_category_desc_same_after_whitespace_normalisation`]
+* Header descriptions count for backing tests.footnote:[`tests/test_validation.py`: `test_header_description_counts_for_backing_test`]
+* Header feature descriptions resolve across files.footnote:[`tests/test_validation.py`: `test_header_feature_description_without_category_resolves_across_files`]
+* Header features make own tags non-dangling.footnote:[`tests/test_validation.py`: `test_header_feature_makes_own_category_and_description_non_dangling`]
+* Header-only category descriptions conflict with test ones.footnote:[`tests/test_validation.py`: `test_header_only_category_desc_conflicts_with_tests_own_category_desc`]
+* Header-only descriptions conflict with test descriptions.footnote:[`tests/test_validation.py`: `test_header_only_description_conflicts_with_tests_own_description`]
+* Header-only descriptions wait for a resolved test.footnote:[`tests/test_validation.py`: `test_header_only_description_waits_for_fully_resolved_test`]
+* Inheriting a header description is not a second occurrence.footnote:[`tests/test_validation.py`: `test_inheriting_header_description_is_not_a_second_occurrence`]

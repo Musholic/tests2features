@@ -1,3 +1,8 @@
+# @category Validation
+# @category_desc Validation checks annotations before anything is written.
+# @feature Annotation validation
+# @description Features need categories and descriptions, tags without a
+#   feature dangle, and conflicting values report at the later occurrence.
 import sys
 import unittest
 from pathlib import Path
@@ -13,6 +18,7 @@ def _validate(pairs):
 
 
 class TestValidation(unittest.TestCase):
+    # @case A feature without a category errors at the block line
     def test_missing_category_at_block_line(self):
         errors = _validate([
             ("a.rs",
@@ -24,6 +30,7 @@ class TestValidation(unittest.TestCase):
             [("a.rs", 1, 'feature "F" has no resolved category')],
         )
 
+    # @case A feature without a description errors at its first backing
     def test_missing_description_at_first_backing_block(self):
         errors = _validate([
             ("a.rs",
@@ -36,6 +43,7 @@ class TestValidation(unittest.TestCase):
             [("a.rs", 2, 'feature "F" has no description')],
         )
 
+    # @case Header descriptions count for backing tests
     def test_header_description_counts_for_backing_test(self):
         errors = _validate([
             ("a.rs",
@@ -44,6 +52,7 @@ class TestValidation(unittest.TestCase):
         ])
         self.assertEqual(errors, [])
 
+    # @case A category without a feature dangles
     def test_dangling_category(self):
         errors = _validate([
             ("a.rs",
@@ -54,6 +63,7 @@ class TestValidation(unittest.TestCase):
             [("a.rs", 1, "dangling @category without a resolved feature")],
         )
 
+    # @case A description without a feature dangles
     def test_dangling_description(self):
         errors = _validate([
             ("a.rs",
@@ -64,6 +74,7 @@ class TestValidation(unittest.TestCase):
             [("a.rs", 1, "dangling @description without a resolved feature")],
         )
 
+    # @case Header features make own tags non-dangling
     def test_header_feature_makes_own_category_and_description_non_dangling(self):
         errors = _validate([
             ("a.rs",
@@ -73,6 +84,7 @@ class TestValidation(unittest.TestCase):
         ])
         self.assertEqual(errors, [])
 
+    # @case A case without a feature dangles
     def test_dangling_case(self):
         errors = _validate([
             ("a.rs",
@@ -83,6 +95,7 @@ class TestValidation(unittest.TestCase):
             [("a.rs", 1, "dangling @case without a resolved feature")],
         )
 
+    # @case Conflicting category descriptions report at the later block
     def test_conflicting_category_desc_at_later_sorted_block(self):
         # Input order is b then a; sorted-path first-seen reports at b.
         errors = _validate([
@@ -99,6 +112,7 @@ class TestValidation(unittest.TestCase):
             [("b.rs", 1, 'conflicting @category_desc for category "Cat"')],
         )
 
+    # @case Equal category descriptions after normalisation do not conflict
     def test_category_desc_same_after_whitespace_normalisation(self):
         errors = _validate([
             ("a.rs",
@@ -111,6 +125,7 @@ class TestValidation(unittest.TestCase):
         ])
         self.assertEqual(errors, [])
 
+    # @case Header feature descriptions resolve across files
     def test_header_feature_description_without_category_resolves_across_files(self):
         errors = _validate([
             ("a.rs",
@@ -121,6 +136,7 @@ class TestValidation(unittest.TestCase):
         ])
         self.assertEqual(errors, [])
 
+    # @case Conflicting descriptions report at the later block
     def test_conflicting_description_at_later_block(self):
         errors = _validate([
             ("a.rs",
@@ -136,6 +152,7 @@ class TestValidation(unittest.TestCase):
             [("b.rs", 2, 'conflicting @description for feature "F"')],
         )
 
+    # @case Header-only descriptions conflict with test descriptions
     def test_header_only_description_conflicts_with_tests_own_description(self):
         errors = _validate([
             ("a.rs",
@@ -148,6 +165,7 @@ class TestValidation(unittest.TestCase):
             [("a.rs", 3, 'conflicting @description for feature "F"')],
         )
 
+    # @case Header-only category descriptions conflict with test ones
     def test_header_only_category_desc_conflicts_with_tests_own_category_desc(self):
         errors = _validate([
             ("a.rs",
@@ -161,6 +179,7 @@ class TestValidation(unittest.TestCase):
             [("a.rs", 2, 'conflicting @category_desc for category "Cat"')],
         )
 
+    # @case Inheriting a header description is not a second occurrence
     def test_inheriting_header_description_is_not_a_second_occurrence(self):
         errors = _validate([
             ("a.rs",
@@ -170,6 +189,7 @@ class TestValidation(unittest.TestCase):
         ])
         self.assertEqual(errors, [])
 
+    # @case Header-only descriptions wait for a resolved test
     def test_header_only_description_waits_for_fully_resolved_test(self):
         errors = _validate([
             ("a.rs",

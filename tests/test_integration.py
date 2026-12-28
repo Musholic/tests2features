@@ -1,3 +1,8 @@
+# @category Integration
+# @category_desc End-to-end CLI runs over fixture inputs.
+# @feature Command-line generation
+# @description The CLI renders golden AsciiDoc from annotated fixtures and
+#   writes nothing when validation fails.
 import subprocess
 import tempfile
 import unittest
@@ -78,6 +83,39 @@ Clients can read existing files and write new data through the local FUSE mount 
 """
 
 
+PY_FIXTURE = """import unittest
+
+
+# @category Catalog generation
+# @category_desc The generator turns annotations into AsciiDoc.
+# @feature Python annotation parsing
+# @description Python files are parsed for # annotation blocks so the
+#   catalog covers Python suites as well as Rust ones.
+# @case Module-level tests are recognised
+def test_module_level():
+    pass
+
+
+class TestPython(unittest.TestCase):
+    # @category Catalog generation
+    # @feature Python annotation parsing
+    # @case Class methods are recognised
+    def test_method(self):
+        pass
+"""
+PY_GOLDEN = """== Catalog generation
+
+The generator turns annotations into AsciiDoc.
+
+=== Python annotation parsing
+
+Python files are parsed for # annotation blocks so the catalog covers Python suites as well as Rust ones.
+
+* Class methods are recognised.footnote:[`tests/py_annotations.py`: `test_method`]
+* Module-level tests are recognised.footnote:[`tests/py_annotations.py`: `test_module_level`]
+"""
+
+
 class TestIntegration(unittest.TestCase):
     def _run(self, tmp, files):
         fixture_dir = Path(tmp) / "tests"
@@ -91,6 +129,7 @@ class TestIntegration(unittest.TestCase):
             text=True,
         )
 
+    # @case FUSE fixture renders the golden catalog
     def test_fuse_fixture_golden(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(tmp, {"fuse_integration.rs": FUSE_FIXTURE})
@@ -101,6 +140,7 @@ class TestIntegration(unittest.TestCase):
                 FUSE_GOLDEN.encode("utf-8"),
             )
 
+    # @case Combined runs sort categories
     def test_combined_run_fuse_sorts_before_server(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(tmp, {
@@ -113,6 +153,7 @@ class TestIntegration(unittest.TestCase):
             self.assertLess(out.index("== FUSE filesystem"),
                             out.index("== Server lifecycle and configuration"))
 
+    # @case A run without features writes an empty file
     def test_zero_features_writes_empty_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(tmp, {"plain.rs": "#[test]\nfn plain() {}\n"})
@@ -120,6 +161,7 @@ class TestIntegration(unittest.TestCase):
             self.assertEqual(result.stderr, "")
             self.assertEqual((Path(tmp) / "features.adoc").read_bytes(), b"")
 
+    # @case Validation failures are sorted and write nothing
     def test_validation_failure_sorted_and_no_output(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(tmp, {
@@ -129,8 +171,32 @@ class TestIntegration(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertEqual(
                 result.stderr,
-                "tests/a.rs:1: annotation block is not directly above a #[test]\n"
+                "tests/a.rs:1: annotation block is not directly above a test\n"
                 "tests/b.rs:1: dangling @case without a resolved feature\n",
+            )
+            self.assertFalse((Path(tmp) / "features.adoc").exists())
+
+    # @case Python fixture renders the golden catalog
+    def test_python_fixture_golden(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._run(tmp, {"py_annotations.py": PY_FIXTURE})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stderr, "")
+            self.assertEqual(
+                (Path(tmp) / "features.adoc").read_bytes(),
+                PY_GOLDEN.encode("utf-8"),
+            )
+
+    # @case Python validation failures write nothing
+    def test_python_validation_failure_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._run(
+                tmp, {"py_fail.py": "x = 1\n# @case Orphan\ndef test_t():\n    pass\n"}
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(
+                result.stderr,
+                "tests/py_fail.py:2: dangling @case without a resolved feature\n",
             )
             self.assertFalse((Path(tmp) / "features.adoc").exists())
 

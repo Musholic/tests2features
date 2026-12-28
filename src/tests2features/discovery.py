@@ -1,10 +1,15 @@
-"""Discovery of Rust test files from positional inputs."""
+"""Discovery of Rust and Python test files from positional inputs."""
 
 import glob
 import os
 from pathlib import Path
 
 PRUNED_DIRS = {".git", "target"}
+TEST_SUFFIXES = (".rs", ".py")
+
+
+def _is_test_file(name):
+    return name.endswith(TEST_SUFFIXES)
 
 
 def _is_pruned(path):
@@ -12,21 +17,21 @@ def _is_pruned(path):
 
 
 def discover(inputs):
-    """Expand directories/globs to sorted, deduped ``*.rs`` paths (absolute)."""
+    """Expand directories/globs to sorted, deduped test-file paths (absolute)."""
     found = set()
     for raw in inputs:
         if os.path.isdir(raw):
             for root, dirs, files in os.walk(raw):
                 dirs[:] = sorted(d for d in dirs if d not in PRUNED_DIRS)
                 for name in sorted(files):
-                    if name.endswith(".rs"):
+                    if _is_test_file(name):
                         found.add(os.path.abspath(os.path.join(root, name)))
         elif os.path.isfile(raw):
-            if raw.endswith(".rs") and not _is_pruned(raw):
+            if _is_test_file(raw) and not _is_pruned(raw):
                 found.add(os.path.abspath(raw))
         else:
             for match in glob.glob(raw, recursive=True):
-                if os.path.isfile(match) and match.endswith(".rs") and not _is_pruned(match):
+                if os.path.isfile(match) and _is_test_file(match) and not _is_pruned(match):
                     found.add(os.path.abspath(match))
     return sorted(found)
 

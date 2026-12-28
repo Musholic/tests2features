@@ -16,7 +16,12 @@ def main(argv=None):
     parsed_files = []
     for path in discovery.discover(args.inputs):
         with open(path, encoding="utf-8") as handle:
-            parsed = parsing.parse_text(handle.read())
+            text = handle.read()
+        parsed = (
+            parsing.parse_python_text(text)
+            if path.endswith(".py")
+            else parsing.parse_text(text)
+        )
         parsed_files.append((discovery.relative_posix(path), parsed))
 
     errors = []
