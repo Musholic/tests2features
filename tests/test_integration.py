@@ -83,26 +83,9 @@ Clients can read existing files and write new data through the local FUSE mount 
 """
 
 
-PY_FIXTURE = """import unittest
-
-
-# @category Catalog generation
-# @category_desc The generator turns annotations into AsciiDoc.
-# @feature Python annotation parsing
-# @description Python files are parsed for # annotation blocks so the
-#   catalog covers Python suites as well as Rust ones.
-# @case Module-level tests are recognised
-def test_module_level():
-    pass
-
-
-class TestPython(unittest.TestCase):
-    # @category Catalog generation
-    # @feature Python annotation parsing
-    # @case Class methods are recognised
-    def test_method(self):
-        pass
-"""
+PY_FIXTURE = (ROOT / "tests" / "fixtures" / "python_annotations.py.txt").read_text(
+    encoding="utf-8"
+)
 PY_GOLDEN = """== Catalog generation
 
 The generator turns annotations into AsciiDoc.

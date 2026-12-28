@@ -244,18 +244,6 @@ def parse_python_text(text):
     seen_test = False
     idx = 0
     while idx < len(lines):
-        if idx == 0 and _is_py_comment(lines[idx]):
-            run = []
-            j = idx
-            while j < len(lines) and _is_py_comment(lines[j]):
-                run.append(lines[j])
-                j += 1
-            parsed.header = AnnotationBlock(
-                annotations=parse_block(run, "#"), line=idx + 1
-            )
-            header_seen = True
-            idx = j
-            continue
         if _is_py_comment(lines[idx]):
             run = []
             j = idx
@@ -272,15 +260,22 @@ def parse_python_text(text):
                 seen_test = True
                 _record_py_test(lines, k, annotations, idx + 1, parsed)
                 idx = k + 1
-            else:
-                if annotations:
-                    parsed.errors.append(
-                        ParseError(
-                            line=idx + 1,
-                            message="annotation block is not directly above a test",
-                        )
-                    )
+                continue
+            if not header_seen and not seen_test:
+                parsed.header = AnnotationBlock(
+                    annotations=dict(annotations), line=idx + 1
+                )
+                header_seen = True
                 idx = j
+                continue
+            if annotations:
+                parsed.errors.append(
+                    ParseError(
+                        line=idx + 1,
+                        message="annotation block is not directly above a test",
+                    )
+                )
+            idx = j
             continue
         idx += 1
     return parsed

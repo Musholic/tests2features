@@ -1,14 +1,3 @@
-== Catalog generation
-
-The generator turns annotations into AsciiDoc.
-
-=== Python annotation parsing
-
-Python files are parsed for # annotation blocks so the catalog covers Python suites as well as Rust ones.
-
-* Class methods are recognised.footnote:[`tests/test_integration.py`: `test_method`]
-* Module-level tests are recognised.footnote:[`tests/test_integration.py`: `test_module_level`]
-
 == Integration
 
 End-to-end CLI runs over fixture inputs.
@@ -36,6 +25,7 @@ Annotation blocks attach to the test directly below them, inherit file-header de
 * A Python def without a parseable signature errors.footnote:[`tests/test_parsing.py`: `test_python_test_without_parseable_definition_errors`]
 * A block attaches only when directly above a test.footnote:[`tests/test_parsing.py`: `test_block_only_attaches_immediately_above_test`]
 * A header after the first test is ignored.footnote:[`tests/test_parsing.py`: `test_header_after_first_test_is_ignored`]
+* A header run after imports, separated from tests, acts as the file header.footnote:[`tests/test_parsing.py`: `test_python_header_after_imports`]
 * A leading header run and module-level Python tests.footnote:[`tests/test_parsing.py`: `test_python_header_and_module_level_test`]
 * A prose-only run above a non-test is not an orphan.footnote:[`tests/test_parsing.py`: `test_prose_only_run_above_non_test_is_not_orphan`]
 * A test without a parseable definition errors at the test line.footnote:[`tests/test_parsing.py`: `test_test_without_parseable_fn_errors_at_test_line_and_adds_no_test`]

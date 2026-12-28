@@ -19,7 +19,7 @@ def main(argv=None):
             text = handle.read()
         parsed = (
             parsing.parse_python_text(text)
-            if path.endswith(".py")
+            if discovery.is_python(path)
             else parsing.parse_text(text)
         )
         parsed_files.append((discovery.relative_posix(path), parsed))

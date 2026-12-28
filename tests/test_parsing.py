@@ -153,6 +153,8 @@ class TestPythonParsing(unittest.TestCase):
     # @case Python blocks above indented class methods attach
     def test_python_block_above_indented_test_in_class(self):
         parsed = parse_python_text(
+            "def test_a():\n"
+            "    pass\n"
             "import unittest\n"
             "\n"
             "class TestSuite(unittest.TestCase):\n"
@@ -163,13 +165,15 @@ class TestPythonParsing(unittest.TestCase):
         tests = parsed.tests
         self.assertEqual([t.name for t in tests], ["test_method"])
         self.assertEqual(tests[0].annotations, {"feature": "Class-based suite"})
-        self.assertEqual(tests[0].fn_line, 5)
-        self.assertEqual(tests[0].block_line, 4)
+        self.assertEqual(tests[0].fn_line, 7)
+        self.assertEqual(tests[0].block_line, 6)
         self.assertEqual(parsed.errors, [])
 
     # @case Decorator and blank lines between block and def are skipped
     def test_python_decorator_and_blank_lines_skipped(self):
         parsed = parse_python_text(
+            "def test_a():\n"
+            "    pass\n"
             "import pytest\n"
             "# @case Decorated\n"
             "@pytest.mark.slow\n"
@@ -179,8 +183,8 @@ class TestPythonParsing(unittest.TestCase):
         )
         tests = parsed.tests
         self.assertEqual([t.name for t in tests], ["test_decorated"])
-        self.assertEqual(tests[0].fn_line, 5)
-        self.assertEqual(tests[0].block_line, 2)
+        self.assertEqual(tests[0].fn_line, 7)
+        self.assertEqual(tests[0].block_line, 4)
         self.assertEqual(parsed.errors, [])
 
     def test_python_continuation_lines(self):
@@ -197,30 +201,49 @@ class TestPythonParsing(unittest.TestCase):
         self.assertEqual(parsed.header["category"], "Cat extra words")
         self.assertEqual(parsed.tests[0].annotations, {"case": "One two"})
 
+    # @case A header run after imports, separated from tests, acts as the file header
+    def test_python_header_after_imports(self):
+        parsed = parse_python_text(
+            "# @category Parsing\n"
+            "# @feature F\n"
+            "\n"
+            "import os\n"
+            "\n"
+            "def test_x():\n"
+            "    pass\n"
+        )
+        self.assertEqual(parsed.header["category"], "Parsing")
+        self.assertEqual(parsed.tests, [])
+        self.assertEqual(parsed.errors, [])
+
     # @case A Python block not above a test errors neutrally
     def test_python_block_not_directly_above_test_errors(self):
         parsed = parse_python_text(
-            "x = 1\n"
+            "# @case A\n"
+            "def test_a():\n"
+            "    pass\n"
             "# @case Detached\n"
             "\n"
             "def helper():\n"
             "    pass\n"
         )
-        self.assertEqual(parsed.tests, [])
+        self.assertEqual([t.name for t in parsed.tests], ["test_a"])
         self.assertEqual(
             [(e.line, e.message) for e in parsed.errors],
-            [(2, "annotation block is not directly above a test")],
+            [(4, "annotation block is not directly above a test")],
         )
 
     # @case A Python def without a parseable signature errors
     def test_python_test_without_parseable_definition_errors(self):
         parsed = parse_python_text(
-            "x = 1\n"
             "# @case A\n"
+            "def test_a():\n"
+            "    pass\n"
+            "# @case B\n"
             "def test_no_paren\n"
         )
-        self.assertEqual(parsed.tests, [])
+        self.assertEqual([t.name for t in parsed.tests], ["test_a"])
         self.assertEqual(
             [(e.line, e.message) for e in parsed.errors],
-            [(3, "test without a parseable definition")],
+            [(5, "test without a parseable definition")],
         )

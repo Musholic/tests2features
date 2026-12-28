@@ -12,6 +12,10 @@ def _is_test_file(name):
     return name.endswith(TEST_SUFFIXES)
 
 
+def is_python(path):
+    return path.endswith(".py")
+
+
 def _is_pruned(path):
     return any(part in PRUNED_DIRS for part in Path(path).parts)
 
