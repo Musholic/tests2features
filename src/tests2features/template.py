@@ -16,7 +16,7 @@ def slugify(text):
 
 
 def suggested_template(include_paths):
-    """Document header plus one ``include::`` line per path, in the given order."""
+    """Document header plus one ``include::`` line per path, blank-line separated."""
     lines = [
         "= Feature catalog",
         ":toc:",
@@ -25,7 +25,9 @@ def suggested_template(include_paths):
         "// copy it before customising.",
         "",
     ]
-    for path in include_paths:
+    for index, path in enumerate(include_paths):
+        if index:
+            lines.append("")
         lines.append("include::%s[]" % path)
     return "\n".join(lines) + "\n"
 
@@ -78,7 +80,10 @@ def diff_suggestion(template_text, expected, missing):
     positions = _insertion_lines(lines, expected, missing)
     new_lines = list(lines)
     for order in range(len(missing) - 1, -1, -1):
-        new_lines.insert(positions[order], "include::%s[]" % missing[order])
+        new_lines[positions[order]:positions[order]] = [
+            "",
+            "include::%s[]" % missing[order],
+        ]
     return "\n".join(
         difflib.unified_diff(
             lines, new_lines, fromfile="template", tofile="template", lineterm=""

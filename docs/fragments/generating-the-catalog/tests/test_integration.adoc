@@ -6,6 +6,7 @@ A single `tests2features` invocation with positional inputs and `--output-dir` w
 * A Python fixture produces the same fragment shape as a Rust one.footnote:[`tests/test_integration.py`: `test_python_fixture_fragment_golden`]
 * `--template-output` writes a suggested template listing every header and part include in discovery order.footnote:[`tests/test_integration.py`: `test_template_output_golden`]
 * A template missing a generated include fails, lists it, prints a unified diff, and writes no fragments.footnote:[`tests/test_integration.py`: `test_template_missing_include_fails_with_diff`]
+* Suggested template and missing-include diff separate every include with a blank line.footnote:[`tests/test_integration.py`: `test_includes_separated_by_blank_lines`]
 * A stale include and a duplicated include each fail the run.footnote:[`tests/test_integration.py`: `test_template_stale_and_duplicate_includes_fail`]
 * Validation errors are sorted by path then line on stderr, and nothing is written.footnote:[`tests/test_integration.py`: `test_validation_failure_sorted_and_no_output`]
 * A run with no features succeeds and writes no fragments.footnote:[`tests/test_integration.py`: `test_zero_features_writes_nothing`]

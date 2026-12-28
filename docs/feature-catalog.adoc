@@ -5,9 +5,15 @@
 // copy it before customising.
 
 include::fragments/generating-the-catalog/header.adoc[]
+
 include::fragments/generating-the-catalog/tests/test_discovery.adoc[]
+
 include::fragments/generating-the-catalog/tests/test_integration.adoc[]
+
 include::fragments/annotating-tests/header.adoc[]
+
 include::fragments/annotating-tests/tests/test_parsing.adoc[]
+
 include::fragments/trusting-the-catalog/header.adoc[]
+
 include::fragments/trusting-the-catalog/tests/test_validation.adoc[]

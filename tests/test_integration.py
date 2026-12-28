@@ -110,8 +110,11 @@ TEMPLATE_GOLDEN = """= Feature catalog
 // copy it before customising.
 
 include::fragments/fuse-filesystem/header.adoc[]
+
 include::fragments/fuse-filesystem/tests/fuse_integration.adoc[]
+
 include::fragments/server-lifecycle-and-configuration/header.adoc[]
+
 include::fragments/server-lifecycle-and-configuration/tests/server_shutdown.adoc[]
 """
 
@@ -210,6 +213,52 @@ class TestIntegration(unittest.TestCase):
                 result.stderr,
             )
             self.assertFalse((Path(tmp) / "fragments").exists())
+
+    # @feature Run the generator
+    # @case Suggested template and missing-include diff separate every include with a blank line
+    def test_includes_separated_by_blank_lines(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._run(
+                tmp,
+                {"fuse_integration.rs": FUSE_FIXTURE, "server_shutdown.rs": FIXTURE},
+                extra=["--template-output", "catalog.adoc"],
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            template_lines = (
+                Path(tmp) / "catalog.adoc"
+            ).read_text(encoding="utf-8").splitlines()
+            include_indices = [
+                idx
+                for idx, line in enumerate(template_lines)
+                if line.startswith("include::")
+            ]
+            self.assertEqual(len(include_indices), 4)
+            for first, second in zip(include_indices, include_indices[1:]):
+                self.assertEqual(
+                    template_lines[first + 1:second], [""] * (second - first - 1)
+                )
+
+            with tempfile.TemporaryDirectory() as tmp2:
+                (Path(tmp2) / "catalog.adoc").write_text(
+                    "= Feature catalog\n\n"
+                    "include::fragments/fuse-filesystem/header.adoc[]\n",
+                    encoding="utf-8",
+                )
+                result = self._run(
+                    tmp2,
+                    {"fuse_integration.rs": FUSE_FIXTURE, "server_shutdown.rs": FIXTURE},
+                    extra=["--template", "catalog.adoc"],
+                )
+                self.assertNotEqual(result.returncode, 0)
+                diff_lines = result.stderr.splitlines()
+                inserted = [
+                    idx
+                    for idx, line in enumerate(diff_lines)
+                    if line.startswith("+include::")
+                ]
+                self.assertEqual(len(inserted), 3)
+                for idx in inserted:
+                    self.assertEqual(diff_lines[idx - 1], "+")
 
     # @feature Run the generator
     # @case A stale include and a duplicated include each fail the run
