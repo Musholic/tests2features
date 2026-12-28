@@ -1,0 +1,12 @@
+#!/usr/bin/env python3
+"""tests2features: generate an AsciiDoc feature catalog from Rust tests."""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
+
+from tests2features.cli import main
+
+if __name__ == "__main__":
+    sys.exit(main())
