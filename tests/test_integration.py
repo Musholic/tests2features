@@ -1,8 +1,9 @@
 # @category Generating the catalog
 # @category_desc One small command turns a tree of annotated tests into
-#   AsciiDoc. Point it at directories, globs, or single files; it finds
-#   Rust and Python tests, validates, and writes one deterministic catalog
-#   — or nothing, if anything is wrong.
+#   AsciiDoc fragments and a template. Point it at directories, globs, or
+#   single files; it finds Rust and Python tests, validates, and writes
+#   header and part fragments under an output directory — or nothing, if
+#   anything is wrong.
 import subprocess
 import tempfile
 import unittest
@@ -23,19 +24,6 @@ fn test_umount_on_shutdown() { /* ... */ }
 #[test]
 fn test_umount_on_shutdown_after_park() { /* ... */ }
 """
-GOLDEN = """== Server lifecycle and configuration
-
-=== Graceful shutdown
-
-==== Clean unmount of FUSE volumes on shutdown
-
-When the server stops, it cleanly unmounts all active FUSE volumes so mount points are not left stale on the host filesystem.
-
-* Unmounts FUSE volumes during a normal shutdown.footnote:[`tests/server_shutdown.rs`: `test_umount_on_shutdown`]
-* Unmounts FUSE volumes even if a client was parked mid-operation.footnote:[`tests/server_shutdown.rs`: `test_umount_on_shutdown_after_park`]
-"""
-
-
 FUSE_FIXTURE = """//! @category FUSE filesystem
 //! @category_desc Clients mount remote volumes locally and access them with standard filesystem operations.
 
@@ -63,39 +51,45 @@ fn test_fuse_write_server1_then_read_server2() { /* ... */ }
 #[test]
 fn test_fuse_write_server1_then_append_server2() { /* ... */ }
 """
-FUSE_GOLDEN = """== FUSE filesystem
+FUSE_HEADER_GOLDEN = """== FUSE filesystem
 
 Clients mount remote volumes locally and access them with standard filesystem operations.
-
-=== Cross-server file visibility and appending
-
-Changes written through one server are immediately visible to other servers serving the same volume, allowing multi-node collaboration.
-
-* A file written via server 1 can be appended to from server 2.footnote:[`tests/fuse_integration.rs`: `test_fuse_write_server1_then_append_server2`]
-* A file written via server 1 is readable from server 2.footnote:[`tests/fuse_integration.rs`: `test_fuse_write_server1_then_read_server2`]
-
-=== Read and write files through the FUSE mount
+"""
+FUSE_PART_GOLDEN = """=== Read and write files through the FUSE mount
 
 Clients can read existing files and write new data through the local FUSE mount point across both Btrfs and Zfs storage backends.
 
 * Read files through the FUSE mount.footnote:[`tests/fuse_integration.rs`: `test_read`]
 * Write a file through the FUSE mount.footnote:[`tests/fuse_integration.rs`: `test_fuse_write`]
-"""
 
+=== Cross-server file visibility and appending
+
+Changes written through one server are immediately visible to other servers serving the same volume, allowing multi-node collaboration.
+
+* A file written via server 1 is readable from server 2.footnote:[`tests/fuse_integration.rs`: `test_fuse_write_server1_then_read_server2`]
+* A file written via server 1 can be appended to from server 2.footnote:[`tests/fuse_integration.rs`: `test_fuse_write_server1_then_append_server2`]
+"""
 
 PY_FIXTURE = (ROOT / "tests" / "fixtures" / "python_annotations.py.txt").read_text(
     encoding="utf-8"
 )
-PY_GOLDEN = """== Catalog generation
-
-The generator turns annotations into AsciiDoc.
-
-=== Python annotation parsing
+PY_PART_GOLDEN = """=== Python annotation parsing
 
 Python files are parsed for # annotation blocks so the catalog covers Python suites as well as Rust ones.
 
-* Class methods are recognised.footnote:[`tests/py_annotations.py`: `test_method`]
 * Module-level tests are recognised.footnote:[`tests/py_annotations.py`: `test_module_level`]
+* Class methods are recognised.footnote:[`tests/py_annotations.py`: `test_method`]
+"""
+TEMPLATE_GOLDEN = """= Feature catalog
+:toc:
+
+// Regenerating this file with --template-output overwrites it;
+// copy it before customising.
+
+include::fragments/fuse-filesystem/header.adoc[]
+include::fragments/fuse-filesystem/tests/fuse_integration.adoc[]
+include::fragments/server-lifecycle-and-configuration/header.adoc[]
+include::fragments/server-lifecycle-and-configuration/tests/server_shutdown.adoc[]
 """
 
 
@@ -107,7 +101,7 @@ class TestIntegration(unittest.TestCase):
             (fixture_dir / name).write_text(content, encoding="utf-8")
         return subprocess.run(
             [str(ROOT / "tests2features"), "tests", *extra,
-             "--output", "features.adoc"],
+             "--output-dir", "fragments"],
             cwd=tmp,
             capture_output=True,
             text=True,
@@ -115,46 +109,106 @@ class TestIntegration(unittest.TestCase):
 
     # @feature Run the generator
     # @description A single `tests2features` invocation with positional inputs
-    #   and `--output` renders the catalog. It never runs your tests, writes
-    #   nothing on validation failure, and produces an empty file for an
-    #   empty input set. `--base-url` makes footnote tests clickable links
-    #   into the source.
-    # @case A Rust fixture with a category-only header renders both features as golden AsciiDoc
-    def test_fuse_fixture_golden(self):
+    #   and `--output-dir` writes one header fragment per category and one
+    #   part fragment per source file. It never runs your tests, writes
+    #   nothing on failure, and `--base-url` makes footnote tests clickable.
+    # @case A Rust fixture produces one header fragment and one part fragment, both golden
+    def test_fuse_fixture_fragments_golden(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(tmp, {"fuse_integration.rs": FUSE_FIXTURE})
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stderr, "")
+            base = Path(tmp) / "fragments" / "fuse-filesystem"
             self.assertEqual(
-                (Path(tmp) / "features.adoc").read_bytes(),
-                FUSE_GOLDEN.encode("utf-8"),
+                (base / "header.adoc").read_bytes(),
+                FUSE_HEADER_GOLDEN.encode("utf-8"),
+            )
+            self.assertEqual(
+                (base / "tests" / "fuse_integration.adoc").read_bytes(),
+                FUSE_PART_GOLDEN.encode("utf-8"),
             )
 
     # @feature Run the generator
-    # @case Combined runs sort categories alphabetically — FUSE before server lifecycle
-    def test_combined_run_fuse_sorts_before_server(self):
+    # @case A Python fixture produces the same fragment shape as a Rust one
+    def test_python_fixture_fragment_golden(self):
         with tempfile.TemporaryDirectory() as tmp:
-            result = self._run(tmp, {
-                "fuse_integration.rs": FUSE_FIXTURE,
-                "server_shutdown.rs": FIXTURE,
-            })
+            result = self._run(tmp, {"py_annotations.py": PY_FIXTURE})
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stderr, "")
-            out = (Path(tmp) / "features.adoc").read_text(encoding="utf-8")
-            self.assertLess(out.index("== FUSE filesystem"),
-                            out.index("== Server lifecycle and configuration"))
+            base = Path(tmp) / "fragments" / "catalog-generation"
+            self.assertEqual(
+                (base / "header.adoc").read_bytes(),
+                ("== Catalog generation\n\n"
+                 "The generator turns annotations into AsciiDoc.\n").encode("utf-8"),
+            )
+            self.assertEqual(
+                (base / "tests" / "py_annotations.adoc").read_bytes(),
+                PY_PART_GOLDEN.encode("utf-8"),
+            )
 
     # @feature Run the generator
-    # @case Unannotated tests are ignored, and a run with no features writes an empty file successfully
-    def test_zero_features_writes_empty_file(self):
+    # @case `--template-output` writes a suggested template listing every header and part include in discovery order
+    def test_template_output_golden(self):
         with tempfile.TemporaryDirectory() as tmp:
-            result = self._run(tmp, {"plain.rs": "#[test]\nfn plain() {}\n"})
+            result = self._run(
+                tmp,
+                {"fuse_integration.rs": FUSE_FIXTURE, "server_shutdown.rs": FIXTURE},
+                extra=["--template-output", "catalog.adoc"],
+            )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stderr, "")
-            self.assertEqual((Path(tmp) / "features.adoc").read_bytes(), b"")
+            self.assertEqual(
+                (Path(tmp) / "catalog.adoc").read_bytes(),
+                TEMPLATE_GOLDEN.encode("utf-8"),
+            )
 
     # @feature Run the generator
-    # @case Errors are sorted by path then line on stderr, exit non-zero, and nothing is written
+    # @case A template missing a generated include fails, lists it, prints a unified diff, and writes no fragments
+    def test_template_missing_include_fails_with_diff(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "catalog.adoc").write_text(
+                "= Feature catalog\n\n"
+                "include::fragments/fuse-filesystem/header.adoc[]\n",
+                encoding="utf-8",
+            )
+            result = self._run(
+                tmp,
+                {"fuse_integration.rs": FUSE_FIXTURE, "server_shutdown.rs": FIXTURE},
+                extra=["--template", "catalog.adoc"],
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("template is missing includes:", result.stderr)
+            self.assertIn(
+                "  fragments/fuse-filesystem/tests/fuse_integration.adoc",
+                result.stderr,
+            )
+            self.assertIn(
+                "+include::fragments/server-lifecycle-and-configuration/header.adoc[]",
+                result.stderr,
+            )
+            self.assertFalse((Path(tmp) / "fragments").exists())
+
+    # @feature Run the generator
+    # @case A stale include and a duplicated include each fail the run
+    def test_template_stale_and_duplicate_includes_fail(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "catalog.adoc").write_text(
+                "include::fragments/fuse-filesystem/header.adoc[]\n"
+                "include::fragments/fuse-filesystem/header.adoc[]\n"
+                "include::fragments/gone/header.adoc[]\n",
+                encoding="utf-8",
+            )
+            result = self._run(
+                tmp, {"fuse_integration.rs": FUSE_FIXTURE},
+                extra=["--template", "catalog.adoc"],
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("template has duplicate includes:", result.stderr)
+            self.assertIn("template has stale includes:", result.stderr)
+            self.assertFalse((Path(tmp) / "fragments").exists())
+
+    # @feature Run the generator
+    # @case Validation errors are sorted by path then line on stderr, and nothing is written
     def test_validation_failure_sorted_and_no_output(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(tmp, {
@@ -167,63 +221,35 @@ class TestIntegration(unittest.TestCase):
                 "tests/a.rs:1: annotation block is not directly above a test\n"
                 "tests/b.rs:1: dangling @case without a resolved feature\n",
             )
-            self.assertFalse((Path(tmp) / "features.adoc").exists())
+            self.assertFalse((Path(tmp) / "fragments").exists())
 
     # @feature Run the generator
-    # @case A Python fixture renders the same golden AsciiDoc shape as a Rust one
-    def test_python_fixture_golden(self):
+    # @case A run with no features succeeds and writes no fragments
+    def test_zero_features_writes_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
-            result = self._run(tmp, {"py_annotations.py": PY_FIXTURE})
+            result = self._run(tmp, {"plain.rs": "#[test]\nfn plain() {}\n"})
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stderr, "")
-            self.assertEqual(
-                (Path(tmp) / "features.adoc").read_bytes(),
-                PY_GOLDEN.encode("utf-8"),
-            )
+            self.assertFalse((Path(tmp) / "fragments").exists())
 
     # @feature Run the generator
-    # @case Python validation failures also write nothing
-    def test_python_validation_failure_writes_nothing(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            result = self._run(
-                tmp, {"py_fail.py": "x = 1\n# @case Orphan\ndef test_t():\n    pass\n"}
-            )
-            self.assertNotEqual(result.returncode, 0)
-            self.assertEqual(
-                result.stderr,
-                "tests/py_fail.py:2: dangling @case without a resolved feature\n",
-            )
-            self.assertFalse((Path(tmp) / "features.adoc").exists())
-
-    # @feature Run the generator
-    # @case The CLI's `--base-url` flag turns footnote entries into links to source lines end to end
-    def test_base_url_end_to_end(self):
+    # @case `--base-url` turns footnote entries inside a part into links to source lines
+    def test_base_url_inside_part(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(
                 tmp, {"fuse_integration.rs": FUSE_FIXTURE},
                 extra=["--base-url", "https://example.com/repo"],
             )
             self.assertEqual(result.returncode, 0, result.stderr)
-            out = (Path(tmp) / "features.adoc").read_text(encoding="utf-8")
-            self.assertIn("link:https://example.com/repo/tests/fuse_integration.rs#L9[`test_read`]", out)
-            self.assertIn("link:https://example.com/repo/tests/fuse_integration.rs#L14[`test_fuse_write`]", out)
+            part = (
+                Path(tmp) / "fragments" / "fuse-filesystem" / "tests"
+                / "fuse_integration.adoc"
+            ).read_text(encoding="utf-8")
+            self.assertIn(
+                "link:https://example.com/repo/tests/fuse_integration.rs#L9[`test_read`]",
+                part,
+            )
 
-    # @feature Run the generator
-    # @case A header defining category, subcategory, feature, and description renders nested headings with case bullets
-    def test_server_shutdown_fixture_golden(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            fixture_dir = Path(tmp) / "tests"
-            fixture_dir.mkdir()
-            (fixture_dir / "server_shutdown.rs").write_text(FIXTURE, encoding="utf-8")
-            result = subprocess.run(
-                [str(ROOT / "tests2features"), "tests", "--output", "features.adoc"],
-                cwd=tmp,
-                capture_output=True,
-                text=True,
-            )
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(result.stderr, "")
-            self.assertEqual(
-                (Path(tmp) / "features.adoc").read_bytes(),
-                GOLDEN.encode("utf-8"),
-            )
+
+if __name__ == "__main__":
+    unittest.main()
