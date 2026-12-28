@@ -1,8 +1,9 @@
 # @category Generating the catalog
 # @category_desc One small command turns a tree of annotated tests into
-#   AsciiDoc. Point it at directories, globs, or single files; it finds
-#   Rust and Python tests, validates, and writes one deterministic catalog
-#   — or nothing, if anything is wrong.
+#   AsciiDoc fragments and a template. Point it at directories, globs, or
+#   single files; it finds Rust and Python tests, validates, and writes
+#   header and part fragments under an output directory — or nothing, if
+#   anything is wrong.
 import sys
 import tempfile
 import unittest

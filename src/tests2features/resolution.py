@@ -55,7 +55,7 @@ def resolve_file(rel_path, parsed):
     # Feature title -> description from a header that names the feature but
     # not its category; identity is unknown until a test resolves it.
     pending_feature_desc = {}
-    first_feature_desc = {}  # (subcategory, title) -> description, within file
+    first_feature_desc = {}  # (category, subcategory, title) -> description, within file
     parts = {}
 
     if header_ann.get("category") and header_ann.get("category_desc"):
@@ -77,7 +77,11 @@ def resolve_file(rel_path, parsed):
     )
     category_desc_flushed = False
     description_flushed = False
+    seen_test_names = set()
     for test in _sorted_tests(parsed):
+        if test.name in seen_test_names:
+            continue  # duplicate backing tests deduplicate within the file
+        seen_test_names.add(test.name)
         resolved = _merged_annotations(parsed.header, test)
         if (
             header_only_category_desc
@@ -96,7 +100,7 @@ def resolve_file(rel_path, parsed):
             and resolved.get("category")
         ):
             first_feature_desc.setdefault(
-                (_feature_key(resolved)[1], normalize(resolved["feature"])),
+                _feature_key(resolved),
                 normalize(header_only_description),
             )
             description_flushed = True
@@ -112,6 +116,7 @@ def resolve_file(rel_path, parsed):
             part = Part(category=category_name, path=rel_path)
             parts[category_name] = part
         feature_key = (subcategory, title)
+        desc_key = (category_name, subcategory, title)
         feature = None
         for existing in part.features:
             if (existing.subcategory, existing.title) == feature_key:
@@ -122,11 +127,11 @@ def resolve_file(rel_path, parsed):
             part.features.append(feature)
         if test.annotations.get("description"):
             first_feature_desc.setdefault(
-                feature_key, normalize(test.annotations["description"])
+                desc_key, normalize(test.annotations["description"])
             )
         if feature.description is None:
-            if feature_key in first_feature_desc:
-                feature.description = first_feature_desc[feature_key]
+            if desc_key in first_feature_desc:
+                feature.description = first_feature_desc[desc_key]
             elif title in pending_feature_desc:
                 feature.description = pending_feature_desc[title]
             elif resolved.get("description"):

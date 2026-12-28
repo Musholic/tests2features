@@ -73,6 +73,29 @@ Changes written through one server are immediately visible to other servers serv
 PY_FIXTURE = (ROOT / "tests" / "fixtures" / "python_annotations.py.txt").read_text(
     encoding="utf-8"
 )
+DUPLICATE_NAME_FIXTURE = """//! @category Duplicate backings
+//! @feature A feature backed by the same test name twice
+//! @description The part keeps one backing when a file repeats a test name.
+
+/// @case Repeated backing
+#[test]
+fn test_same_name() { /* ... */ }
+
+/// @case Repeated backing
+#[test]
+fn test_same_name() { /* ... */ }
+"""
+DUPLICATE_NAME_PART_GOLDEN = """=== A feature backed by the same test name twice
+
+The part keeps one backing when a file repeats a test name.
+
+* Repeated backing.footnote:[`tests/duplicate_name.rs`: `test_same_name`]
+"""
+ZERO_FEATURE_TEMPLATE_GOLDEN = (
+    "= Feature catalog\n:toc:\n\n"
+    "// Regenerating this file with --template-output overwrites it;\n"
+    "// copy it before customising.\n\n"
+)
 PY_PART_GOLDEN = """=== Python annotation parsing
 
 Python files are parsed for # annotation blocks so the catalog covers Python suites as well as Rust ones.
@@ -249,6 +272,102 @@ class TestIntegration(unittest.TestCase):
                 "link:https://example.com/repo/tests/fuse_integration.rs#L9[`test_read`]",
                 part,
             )
+
+    # @feature Run the generator
+    # @case Duplicate backing tests deduplicate within a file: a repeated test name yields one backing
+    def test_duplicate_test_name_within_file_deduplicates_backing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._run(tmp, {"duplicate_name.rs": DUPLICATE_NAME_FIXTURE})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            part = (
+                Path(tmp) / "fragments" / "duplicate-backings" / "tests"
+                / "duplicate_name.adoc"
+            ).read_bytes()
+            self.assertEqual(part, DUPLICATE_NAME_PART_GOLDEN.encode("utf-8"))
+
+    # @feature Run the generator
+    # @case A category description defined on a second file still counts for the shared header
+    def test_category_desc_on_second_file_counts_for_header(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._run(tmp, {
+                "a.rs": "//! @category Shared\n"
+                "/// @feature A feature\n/// @description A desc.\n"
+                "/// @case A\n#[test]\nfn a() {}\n",
+                "b.rs": "//! @category Shared\n"
+                "//! @category_desc Shared intro from the second file.\n"
+                "/// @feature A feature\n/// @description A desc.\n"
+                "/// @case B\n#[test]\nfn b() {}\n",
+            })
+            self.assertEqual(result.returncode, 0, result.stderr)
+            header = (
+                Path(tmp) / "fragments" / "shared" / "header.adoc"
+            ).read_bytes()
+            self.assertEqual(
+                header,
+                ("== Shared\n\nShared intro from the second file.\n").encode("utf-8"),
+            )
+
+    # @feature Run the generator
+    # @case Subcategory headings repeat across parts when files share a subcategory
+    def test_subcategory_headings_repeat_across_parts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._run(tmp, {
+                "a.rs": "//! @category Cats\n//! @subcategory Shared sub\n"
+                "/// @feature First\n/// @description First feature.\n"
+                "/// @case A\n#[test]\nfn a() {}\n",
+                "b.rs": "//! @category Cats\n//! @subcategory Shared sub\n"
+                "/// @feature Second\n/// @description Second feature.\n"
+                "/// @case B\n#[test]\nfn b() {}\n",
+            })
+            self.assertEqual(result.returncode, 0, result.stderr)
+            base = Path(tmp) / "fragments" / "cats" / "tests"
+            self.assertEqual(
+                (base / "a.adoc").read_bytes(),
+                ("=== Shared sub\n\n==== First\n\nFirst feature.\n\n"
+                 "* A.footnote:[`tests/a.rs`: `a`]\n").encode("utf-8"),
+            )
+            self.assertEqual(
+                (base / "b.adoc").read_bytes(),
+                ("=== Shared sub\n\n==== Second\n\nSecond feature.\n\n"
+                 "* B.footnote:[`tests/b.rs`: `b`]\n").encode("utf-8"),
+            )
+
+    # @feature Run the generator
+    # @case `--template-output` on a zero-feature run writes the header-only skeleton
+    def test_zero_features_template_output_writes_skeleton(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._run(
+                tmp, {"plain.rs": "#[test]\nfn plain() {}\n"},
+                extra=["--template-output", "catalog.adoc"],
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stderr, "")
+            self.assertEqual(
+                (Path(tmp) / "catalog.adoc").read_bytes(),
+                ZERO_FEATURE_TEMPLATE_GOLDEN.encode("utf-8"),
+            )
+
+    # @feature Run the generator
+    # @case Invalid flag combinations fail before parsing: both template flags together, or a template flag without --output-dir
+    def test_invalid_template_flag_combinations_fail(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = subprocess.run(
+                [str(ROOT / "tests2features"), "tests", "--output-dir", "fragments",
+                 "--template", "catalog.adoc", "--template-output", "other.adoc"],
+                cwd=tmp,
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("not allowed with argument", result.stderr)
+            result = subprocess.run(
+                [str(ROOT / "tests2features"), "tests", "--template", "catalog.adoc"],
+                cwd=tmp,
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("--output-dir", result.stderr)
 
 
 if __name__ == "__main__":

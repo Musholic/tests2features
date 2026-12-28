@@ -75,13 +75,19 @@ def main(argv=None):
     category_order, category_descs, parts = resolution.resolve_files(parsed_files)
     fragments = _fragments(category_order, category_descs, parts, args.base_url)
 
+    template_path = args.template or args.template_output
+    include_paths = (
+        template.relative_include_paths(
+            [os.path.join(args.output_dir, path) for path, _c, _cat in fragments],
+            template_path,
+        )
+        if template_path
+        else None
+    )
+
     if args.template:
         with open(args.template, encoding="utf-8") as handle:
             template_text = handle.read()
-        include_paths = template.relative_include_paths(
-            [os.path.join(args.output_dir, path) for path, _c, _cat in fragments],
-            args.template,
-        )
         actual = template.parse_includes(template_text)
         missing = [p for p in include_paths if p not in actual]
         stale = [p for p in actual if p not in include_paths]
@@ -115,10 +121,6 @@ def main(argv=None):
             handle.write(content)
 
     if args.template_output:
-        include_paths = template.relative_include_paths(
-            [os.path.join(args.output_dir, path) for path, _c, _cat in fragments],
-            args.template_output,
-        )
         with open(args.template_output, "w", encoding="utf-8", newline="") as handle:
             handle.write(template.suggested_template(include_paths))
     return 0
