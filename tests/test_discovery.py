@@ -1,8 +1,8 @@
-# @category Discovery
-# @category_desc Discovery expands inputs into test file paths.
-# @feature Test file discovery
-# @description Directories, globs, and file inputs expand to sorted, deduped
-#   Rust and Python test paths with pruned directories excluded.
+# @category Generating the catalog
+# @category_desc One small command turns a tree of annotated tests into
+#   AsciiDoc. Point it at directories, globs, or single files; it finds
+#   Rust and Python tests, validates, and writes one deterministic catalog
+#   — or nothing, if anything is wrong.
 import sys
 import tempfile
 import unittest
@@ -14,6 +14,12 @@ from tests2features.discovery import discover
 
 
 class TestDiscovery(unittest.TestCase):
+    # @feature Find your test files
+    # @description Directories are walked recursively and globs expanded
+    #   for `.rs` and `.py` files. Results are sorted and deduplicated,
+    #   `.git` and `target` are pruned, and language is chosen by
+    #   extension.
+    # @case Directories, globs, and direct files expand to one sorted, deduplicated list of `.rs` and `.py` paths, pruning `.git` and `target`
     def test_recursive_prune_sorted_dedupe_and_glob(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

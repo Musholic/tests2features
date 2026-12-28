@@ -1,8 +1,8 @@
-# @category Integration
-# @category_desc End-to-end CLI runs over fixture inputs.
-# @feature Command-line generation
-# @description The CLI renders golden AsciiDoc from annotated fixtures and
-#   writes nothing when validation fails.
+# @category Generating the catalog
+# @category_desc One small command turns a tree of annotated tests into
+#   AsciiDoc. Point it at directories, globs, or single files; it finds
+#   Rust and Python tests, validates, and writes one deterministic catalog
+#   — or nothing, if anything is wrong.
 import subprocess
 import tempfile
 import unittest
@@ -100,19 +100,26 @@ Python files are parsed for # annotation blocks so the catalog covers Python sui
 
 
 class TestIntegration(unittest.TestCase):
-    def _run(self, tmp, files):
+    def _run(self, tmp, files, extra=()):
         fixture_dir = Path(tmp) / "tests"
         fixture_dir.mkdir()
         for name, content in files.items():
             (fixture_dir / name).write_text(content, encoding="utf-8")
         return subprocess.run(
-            [str(ROOT / "tests2features"), "tests", "--output", "features.adoc"],
+            [str(ROOT / "tests2features"), "tests", *extra,
+             "--output", "features.adoc"],
             cwd=tmp,
             capture_output=True,
             text=True,
         )
 
-    # @case FUSE fixture renders the golden catalog
+    # @feature Run the generator
+    # @description A single `tests2features` invocation with positional inputs
+    #   and `--output` renders the catalog. It never runs your tests, writes
+    #   nothing on validation failure, and produces an empty file for an
+    #   empty input set. `--base-url` makes footnote tests clickable links
+    #   into the source.
+    # @case A Rust fixture with a category-only header renders both features as golden AsciiDoc
     def test_fuse_fixture_golden(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(tmp, {"fuse_integration.rs": FUSE_FIXTURE})
@@ -123,7 +130,8 @@ class TestIntegration(unittest.TestCase):
                 FUSE_GOLDEN.encode("utf-8"),
             )
 
-    # @case Combined runs sort categories
+    # @feature Run the generator
+    # @case Combined runs sort categories alphabetically — FUSE before server lifecycle
     def test_combined_run_fuse_sorts_before_server(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(tmp, {
@@ -136,7 +144,8 @@ class TestIntegration(unittest.TestCase):
             self.assertLess(out.index("== FUSE filesystem"),
                             out.index("== Server lifecycle and configuration"))
 
-    # @case A run without features writes an empty file
+    # @feature Run the generator
+    # @case Unannotated tests are ignored, and a run with no features writes an empty file successfully
     def test_zero_features_writes_empty_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(tmp, {"plain.rs": "#[test]\nfn plain() {}\n"})
@@ -144,7 +153,8 @@ class TestIntegration(unittest.TestCase):
             self.assertEqual(result.stderr, "")
             self.assertEqual((Path(tmp) / "features.adoc").read_bytes(), b"")
 
-    # @case Validation failures are sorted and write nothing
+    # @feature Run the generator
+    # @case Errors are sorted by path then line on stderr, exit non-zero, and nothing is written
     def test_validation_failure_sorted_and_no_output(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(tmp, {
@@ -159,7 +169,8 @@ class TestIntegration(unittest.TestCase):
             )
             self.assertFalse((Path(tmp) / "features.adoc").exists())
 
-    # @case Python fixture renders the golden catalog
+    # @feature Run the generator
+    # @case A Python fixture renders the same golden AsciiDoc shape as a Rust one
     def test_python_fixture_golden(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(tmp, {"py_annotations.py": PY_FIXTURE})
@@ -170,7 +181,8 @@ class TestIntegration(unittest.TestCase):
                 PY_GOLDEN.encode("utf-8"),
             )
 
-    # @case Python validation failures write nothing
+    # @feature Run the generator
+    # @case Python validation failures also write nothing
     def test_python_validation_failure_writes_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(
@@ -183,6 +195,21 @@ class TestIntegration(unittest.TestCase):
             )
             self.assertFalse((Path(tmp) / "features.adoc").exists())
 
+    # @feature Run the generator
+    # @case The CLI's `--base-url` flag turns footnote entries into links to source lines end to end
+    def test_base_url_end_to_end(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._run(
+                tmp, {"fuse_integration.rs": FUSE_FIXTURE},
+                extra=["--base-url", "https://example.com/repo"],
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            out = (Path(tmp) / "features.adoc").read_text(encoding="utf-8")
+            self.assertIn("link:https://example.com/repo/tests/fuse_integration.rs#L9[`test_read`]", out)
+            self.assertIn("link:https://example.com/repo/tests/fuse_integration.rs#L14[`test_fuse_write`]", out)
+
+    # @feature Run the generator
+    # @case A header defining category, subcategory, feature, and description renders nested headings with case bullets
     def test_server_shutdown_fixture_golden(self):
         with tempfile.TemporaryDirectory() as tmp:
             fixture_dir = Path(tmp) / "tests"

@@ -1,8 +1,7 @@
-# @category Rendering
-# @category_desc Rendering turns resolved features into AsciiDoc.
-# @feature Catalog rendering
-# @description Resolved categories and features render as sorted headings,
-#   case bullets, and footnotes with optional base-url links.
+# @category Reading the catalog
+# @category_desc The output reads like a manual: headings, descriptions, and
+#   case bullets, with the proving tests tucked into footnotes instead of
+#   cluttering the prose.
 import sys
 import unittest
 from pathlib import Path
@@ -20,7 +19,12 @@ def _render(pairs, base_url=None):
 
 
 class TestRendering(unittest.TestCase):
-    # @case Base-url footnotes link to source lines
+    # @feature Proof, tucked into footnotes
+    # @description Each case bullet carries a footnote of its backing tests,
+    #   grouped by file then source line. A feature without cases footnotes
+    #   its description instead, and `--base-url` turns each entry into a
+    #   link to the test's definition line.
+    # @case With `--base-url`, footnote entries link to the file and definition line of each test
     def test_base_url_link_format(self):
         out = _render(
             [("tests/x.rs",
@@ -33,7 +37,12 @@ class TestRendering(unittest.TestCase):
             out,
         )
 
-    # @case Direct features sort before subcategorized ones
+    # @feature A stable, predictable layout
+    # @description Categories, subcategories, features, and cases render in
+    #   alphabetical order, direct features before subcategorized ones, with
+    #   heading levels adapting so none is skipped. Category descriptions
+    #   appear once under their category.
+    # @case Direct features sort before subcategorized ones, and heading levels adapt so none is skipped
     def test_direct_feature_before_subcategorized_and_heading_levels(self):
         out = _render([
             ("a.rs",
@@ -47,7 +56,8 @@ class TestRendering(unittest.TestCase):
         self.assertLess(out.index("=== Sub"), out.index("==== Sub feature"))
         self.assertEqual(out.count("== Cat"), 1)
 
-    # @case Category descriptions render once per category
+    # @feature A stable, predictable layout
+    # @case A category description renders once under its heading, however many files mention the category
     def test_category_only_header_category_desc_renders_once(self):
         out = _render([
             ("a.rs",
@@ -64,7 +74,8 @@ class TestRendering(unittest.TestCase):
         self.assertLess(out.index("Cat intro."), out.index("=== Alpha"))
         self.assertIn("=== Beta", out)
 
-    # @case Case-less features footnote on the description
+    # @feature Proof, tucked into footnotes
+    # @case A feature with no cases footnotes its description, listing all backing tests in sorted order
     def test_no_case_description_footnote_inserts_period_and_sorts(self):
         out = _render([
             ("b.rs",
@@ -81,7 +92,8 @@ class TestRendering(unittest.TestCase):
         )
         self.assertNotIn("* ", out)
 
-    # @case Period-ended descriptions get no double period
+    # @feature Proof, tucked into footnotes
+    # @case A description already ending with a period gets no double period
     def test_period_ended_description_no_double_period(self):
         out = _render([
             ("a.rs",
@@ -92,7 +104,8 @@ class TestRendering(unittest.TestCase):
         self.assertIn("Done.footnote:[`a.rs`: `only`]", out)
         self.assertNotIn("Done..footnote", out)
 
-    # @case Period-ended cases get no double punctuation
+    # @feature Proof, tucked into footnotes
+    # @case A case already ending with a period gets no extra punctuation
     def test_case_ending_with_period_no_double_punctuation(self):
         out = _render([
             ("a.rs",
@@ -103,7 +116,8 @@ class TestRendering(unittest.TestCase):
         self.assertIn("* Done.footnote:[`a.rs`: `only`]", out)
         self.assertNotIn("* Done..footnote", out)
 
-    # @case Cases sort and case-less tests footnote the description
+    # @feature Proof, tucked into footnotes
+    # @case Cases sort alphabetically, and un-cased tests footnote the description instead of vanishing
     def test_cases_sorted_and_no_case_footnote_on_description(self):
         out = _render([
             ("a.rs",
