@@ -373,12 +373,12 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-tests-test_integration.py-test_embed_source_links_are_inline_bug_icon_anchor_links-456]]
+[[src-tests-test_integration.py-test_embed_source_links_are_inline_check_mark_anchor_links-456]]
 [source,python]
 ----
     # @feature Run the generator
     # @case `--embed-source` links backings inline as numbered anchor links
-    def test_embed_source_links_are_inline_bug_icon_anchor_links(self):
+    def test_embed_source_links_are_inline_check_mark_anchor_links(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(
                 tmp, {"fuse_integration.rs": FUSE_FIXTURE},
@@ -391,13 +391,13 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
             ).read_text(encoding="utf-8")
             self.assertIn(
                 "* Read files through the FUSE mount."
-                "link:#src-tests-fuse_integration.rs-test_read-9[🐛]",
+                "link:#src-tests-fuse_integration.rs-test_read-9[✓]",
                 part,
             )
             self.assertNotIn("footnote:[", part)
             self.assertNotIn("link:https://example.com/repo", part)
             self.assertNotIn("[`test_read`]", part)
-            self.assertNotIn("]", part.replace("[🐛]", ""))
+            self.assertNotIn("]", part.replace("[✓]", ""))
 
 ----
 

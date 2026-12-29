@@ -8,7 +8,7 @@ def _footnote(backings, base_url, embed=False):
     for backing in backings:
         if embed:
             entries.append(
-                "link:#%s[🐛]"
+                "link:#%s[✓]"
                 % anchor_for(backing.path, backing.name, backing.fn_line)
             )
         elif base_url:
