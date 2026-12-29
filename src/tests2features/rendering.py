@@ -3,14 +3,13 @@
 from .appendix import anchor_for
 
 
-def _footnote(backings, base_url, embed=False, counter=None):
+def _footnote(backings, base_url, embed=False):
     entries = []
     for backing in backings:
         if embed:
             entries.append(
-                "link:#%s[%d]"
-                % (anchor_for(backing.path, backing.name, backing.fn_line),
-                   next(counter))
+                "link:#%s[🐛]"
+                % anchor_for(backing.path, backing.name, backing.fn_line)
             )
         elif base_url:
             entries.append(
@@ -23,10 +22,10 @@ def _footnote(backings, base_url, embed=False, counter=None):
     return joined if embed else "footnote:[%s]" % joined
 
 
-def _description_block(description, un_cased, base_url, embed=False, counter=None):
+def _description_block(description, un_cased, base_url, embed=False):
     if not un_cased:
         return description
-    footnote = _footnote(un_cased, base_url, embed, counter)
+    footnote = _footnote(un_cased, base_url, embed)
     if description.endswith("."):
         return description + footnote
     return description + "." + footnote
@@ -40,7 +39,7 @@ def render_header(category, description):
     return "\n\n".join(blocks) + "\n"
 
 
-def render_part(part, base_url=None, embed=False, counter=None):
+def render_part(part, base_url=None, embed=False):
     """Part fragment: one file's features under one category, in source order."""
     blocks = []
     last_subcategory = object()
@@ -53,15 +52,15 @@ def render_part(part, base_url=None, embed=False, counter=None):
         if feature.description:
             blocks.append(
                 _description_block(
-                    feature.description, feature.un_cased, base_url, embed, counter
+                    feature.description, feature.un_cased, base_url, embed
                 )
             )
         elif feature.un_cased:
-            blocks.append(_footnote(feature.un_cased, base_url, embed, counter))
+            blocks.append(_footnote(feature.un_cased, base_url, embed))
         bullets = [
             "* %s%s" % (
                 case if case.endswith(".") else case + ".",
-                _footnote(feature.cases[case], base_url, embed, counter),
+                _footnote(feature.cases[case], base_url, embed),
             )
             for case in feature.cases  # source order
         ]

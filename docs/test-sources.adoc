@@ -373,12 +373,12 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-teststest-integrationpy-test_embed_source_links_are_inline_numbered_anchor_links-456]]
+[[src-teststest-integrationpy-test_embed_source_links_are_inline_bug_icon_anchor_links-456]]
 [source,python]
 ----
     # @feature Run the generator
     # @case `--embed-source` links backings inline as numbered anchor links
-    def test_embed_source_links_are_inline_numbered_anchor_links(self):
+    def test_embed_source_links_are_inline_bug_icon_anchor_links(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(
                 tmp, {"fuse_integration.rs": FUSE_FIXTURE},
@@ -391,16 +391,17 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
             ).read_text(encoding="utf-8")
             self.assertIn(
                 "* Read files through the FUSE mount."
-                "link:#src-testsfuse-integrationrs-test_read-9[1]",
+                "link:#src-testsfuse-integrationrs-test_read-9[🐛]",
                 part,
             )
             self.assertNotIn("footnote:[", part)
             self.assertNotIn("link:https://example.com/repo", part)
             self.assertNotIn("[`test_read`]", part)
+            self.assertNotIn("]", part.replace("[🐛]", ""))
 
 ----
 
-[[src-teststest-integrationpy-test_embed_source_appendix_fragment_and_template_include-478]]
+[[src-teststest-integrationpy-test_embed_source_appendix_fragment_and_template_include-479]]
 [source,python]
 ----
     # @feature Run the generator
@@ -428,7 +429,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-teststest-integrationpy-test_embed_source_duplicate_names_keep_distinct_ranges-501]]
+[[src-teststest-integrationpy-test_embed_source_duplicate_names_keep_distinct_ranges-502]]
 [source,python]
 ----
     # @feature Run the generator
@@ -457,7 +458,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-teststest-integrationpy-test_embed_source_appendix_include_inserted_after_existing-525]]
+[[src-teststest-integrationpy-test_embed_source_appendix_include_inserted_after_existing-526]]
 [source,python]
 ----
     # @feature Run the generator
@@ -484,7 +485,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-teststest-integrationpy-test_output_dir_defaults_to_docs_and_template_output_removed-547]]
+[[src-teststest-integrationpy-test_output_dir_defaults_to_docs_and_template_output_removed-548]]
 [source,python]
 ----
     # @feature Run the generator

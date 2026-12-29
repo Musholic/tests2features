@@ -453,7 +453,7 @@ class TestIntegration(unittest.TestCase):
 
     # @feature Run the generator
     # @case `--embed-source` links backings inline as numbered anchor links
-    def test_embed_source_links_are_inline_numbered_anchor_links(self):
+    def test_embed_source_links_are_inline_bug_icon_anchor_links(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(
                 tmp, {"fuse_integration.rs": FUSE_FIXTURE},
@@ -466,12 +466,13 @@ class TestIntegration(unittest.TestCase):
             ).read_text(encoding="utf-8")
             self.assertIn(
                 "* Read files through the FUSE mount."
-                "link:#src-testsfuse-integrationrs-test_read-9[1]",
+                "link:#src-testsfuse-integrationrs-test_read-9[🐛]",
                 part,
             )
             self.assertNotIn("footnote:[", part)
             self.assertNotIn("link:https://example.com/repo", part)
             self.assertNotIn("[`test_read`]", part)
+            self.assertNotIn("]", part.replace("[🐛]", ""))
 
     # @feature Run the generator
     # @case `--embed-source` writes a test sources appendix and appends its include last

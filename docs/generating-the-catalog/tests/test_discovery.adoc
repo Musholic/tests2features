@@ -2,4 +2,4 @@
 
 Directories are walked recursively and globs expanded for `.rs` and `.py` files. Results are sorted and deduplicated, `.git` and `target` are pruned, and language is chosen by extension.
 
-* Directories, globs, and direct files expand to one sorted, deduplicated list of `.rs` and `.py` paths, pruning `.git` and `target`.link:#src-teststest-discoverypy-test_recursive_prune_sorted_dedupe_and_glob-24[1]
+* Directories, globs, and direct files expand to one sorted, deduplicated list of `.rs` and `.py` paths, pruning `.git` and `target`.link:#src-teststest-discoverypy-test_recursive_prune_sorted_dedupe_and_glob-24[🐛]
