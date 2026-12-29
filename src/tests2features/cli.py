@@ -1,6 +1,7 @@
 """CLI entry point: positional inputs, ``--output-dir``, template flags, ``--base-url``."""
 
 import argparse
+import itertools
 import os
 import sys
 
@@ -53,6 +54,7 @@ def _fragments(category_order, category_descs, parts, base_url, embed=False):
     parts, parts in file discovery order.
     """
     fragments = []
+    counter = itertools.count(1)
     for category in category_order:
         category_parts = [part for part in parts if part.category == category]
         if not category_parts:
@@ -71,7 +73,8 @@ def _fragments(category_order, category_descs, parts, base_url, embed=False):
                     break
             fragments.append((
                 "%s/%s.adoc" % (slug, stem),
-                rendering.render_part(part, base_url=base_url, embed=embed),
+                rendering.render_part(part, base_url=base_url, embed=embed,
+                                      counter=counter),
                 part.category,
             ))
     return fragments
