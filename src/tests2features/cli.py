@@ -41,12 +41,14 @@ def _fragments(category_order, category_descs, parts, base_url):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="tests2features")
     parser.add_argument("inputs", nargs="+", help="directories or file patterns")
-    parser.add_argument("--output-dir", required=True, help="fragment output directory")
+    parser.add_argument(
+        "--output-dir", default="docs", help="fragment output directory"
+    )
     parser.add_argument("--base-url", default=None, help="repository base URL")
-    templates = parser.add_mutually_exclusive_group()
-    templates.add_argument("--template", help="check an existing template")
-    templates.add_argument(
-        "--template-output", help="write a suggested template (overwrites)"
+    parser.add_argument(
+        "--template",
+        default=None,
+        help="template to update in place (default: {output-dir}/template.adoc)",
     )
     args = parser.parse_args(argv)
 
@@ -75,35 +77,19 @@ def main(argv=None):
     category_order, category_descs, parts = resolution.resolve_files(parsed_files)
     fragments = _fragments(category_order, category_descs, parts, args.base_url)
 
-    template_path = args.template or args.template_output
-    include_paths = (
-        template.relative_include_paths(
-            [os.path.join(args.output_dir, path) for path, _c, _cat in fragments],
-            template_path,
-        )
-        if template_path
-        else None
+    template_path = args.template or os.path.join(args.output_dir, "template.adoc")
+    include_paths = template.relative_include_paths(
+        [os.path.join(args.output_dir, path) for path, _c, _cat in fragments],
+        template_path,
     )
 
-    if args.template:
-        with open(args.template, encoding="utf-8") as handle:
+    if os.path.exists(template_path):
+        with open(template_path, encoding="utf-8") as handle:
             template_text = handle.read()
         actual = template.parse_includes(template_text)
-        missing = [p for p in include_paths if p not in actual]
         stale = [p for p in actual if p not in include_paths]
         duplicates = sorted({p for p in actual if actual.count(p) > 1})
-        if missing or stale or duplicates:
-            if missing:
-                print("template is missing includes:", file=sys.stderr)
-                for path in missing:
-                    print("  %s" % path, file=sys.stderr)
-                expected = list(zip(
-                    [_cat for _path, _content, _cat in fragments], include_paths
-                ))
-                print(
-                    template.diff_suggestion(template_text, expected, missing),
-                    file=sys.stderr,
-                )
+        if stale or duplicates:
             if stale:
                 print("template has stale includes:", file=sys.stderr)
                 for path in stale:
@@ -113,6 +99,16 @@ def main(argv=None):
                 for path in duplicates:
                     print("  %s" % path, file=sys.stderr)
             return 1
+        missing = [p for p in include_paths if p not in actual]
+        if missing:
+            expected = list(zip(
+                [_cat for _path, _content, _cat in fragments], include_paths
+            ))
+            template_text = template.insert_missing_includes(
+                template_text, expected, missing
+            )
+    else:
+        template_text = template.suggested_template(include_paths)
 
     for path, content, _cat in fragments:
         target = os.path.join(args.output_dir, path)
@@ -120,9 +116,9 @@ def main(argv=None):
         with open(target, "w", encoding="utf-8", newline="") as handle:
             handle.write(content)
 
-    if args.template_output:
-        with open(args.template_output, "w", encoding="utf-8", newline="") as handle:
-            handle.write(template.suggested_template(include_paths))
+    os.makedirs(os.path.dirname(template_path) or ".", exist_ok=True)
+    with open(template_path, "w", encoding="utf-8", newline="") as handle:
+        handle.write(template_text)
     return 0
 
 

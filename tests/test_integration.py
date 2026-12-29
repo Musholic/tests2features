@@ -93,8 +93,8 @@ The part keeps one backing when a file repeats a test name.
 """
 ZERO_FEATURE_TEMPLATE_GOLDEN = (
     "= Feature catalog\n:toc:\n\n"
-    "// Regenerating this file with --template-output overwrites it;\n"
-    "// copy it before customising.\n\n"
+    "// The generator updates this file in place, adding missing\n"
+    "// includes; your reordering is preserved.\n\n"
 )
 PY_PART_GOLDEN = """=== Python annotation parsing
 
@@ -106,16 +106,16 @@ Python files are parsed for # annotation blocks so the catalog covers Python sui
 TEMPLATE_GOLDEN = """= Feature catalog
 :toc:
 
-// Regenerating this file with --template-output overwrites it;
-// copy it before customising.
+// The generator updates this file in place, adding missing
+// includes; your reordering is preserved.
 
-include::fragments/fuse-filesystem/header.adoc[]
+include::fuse-filesystem/header.adoc[]
 
-include::fragments/fuse-filesystem/tests/fuse_integration.adoc[]
+include::fuse-filesystem/tests/fuse_integration.adoc[]
 
-include::fragments/server-lifecycle-and-configuration/header.adoc[]
+include::server-lifecycle-and-configuration/header.adoc[]
 
-include::fragments/server-lifecycle-and-configuration/tests/server_shutdown.adoc[]
+include::server-lifecycle-and-configuration/tests/server_shutdown.adoc[]
 """
 
 
@@ -173,24 +173,23 @@ class TestIntegration(unittest.TestCase):
             )
 
     # @feature Run the generator
-    # @case `--template-output` writes a suggested template listing every header and part include in discovery order
-    def test_template_output_golden(self):
+    # @case A missing template is created at the default path with every header and part include in discovery order
+    def test_template_created_at_default_path(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(
                 tmp,
                 {"fuse_integration.rs": FUSE_FIXTURE, "server_shutdown.rs": FIXTURE},
-                extra=["--template-output", "catalog.adoc"],
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stderr, "")
             self.assertEqual(
-                (Path(tmp) / "catalog.adoc").read_bytes(),
+                (Path(tmp) / "fragments" / "template.adoc").read_bytes(),
                 TEMPLATE_GOLDEN.encode("utf-8"),
             )
 
     # @feature Run the generator
-    # @case A template missing a generated include fails, lists it, prints a unified diff, and writes no fragments
-    def test_template_missing_include_fails_with_diff(self):
+    # @case A template missing generated includes succeeds and the includes are inserted in place on disk
+    def test_missing_includes_inserted_in_place(self):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "catalog.adoc").write_text(
                 "= Feature catalog\n\n"
@@ -202,30 +201,35 @@ class TestIntegration(unittest.TestCase):
                 {"fuse_integration.rs": FUSE_FIXTURE, "server_shutdown.rs": FIXTURE},
                 extra=["--template", "catalog.adoc"],
             )
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("template is missing includes:", result.stderr)
-            self.assertIn(
-                "  fragments/fuse-filesystem/tests/fuse_integration.adoc",
-                result.stderr,
-            )
-            self.assertIn(
-                "+include::fragments/server-lifecycle-and-configuration/header.adoc[]",
-                result.stderr,
-            )
-            self.assertFalse((Path(tmp) / "fragments").exists())
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stderr, "")
+            template_lines = (
+                Path(tmp) / "catalog.adoc"
+            ).read_text(encoding="utf-8").splitlines()
+            includes = [
+                line[len("include::"):-2]
+                for line in template_lines
+                if line.startswith("include::")
+            ]
+            self.assertEqual(includes, [
+                "fragments/fuse-filesystem/header.adoc",
+                "fragments/fuse-filesystem/tests/fuse_integration.adoc",
+                "fragments/server-lifecycle-and-configuration/header.adoc",
+                "fragments/server-lifecycle-and-configuration/tests/server_shutdown.adoc",
+            ])
+            self.assertTrue((Path(tmp) / "fragments").exists())
 
     # @feature Run the generator
-    # @case Suggested template and missing-include diff separate every include with a blank line
+    # @case Created templates and in-place inserts separate every include with a blank line
     def test_includes_separated_by_blank_lines(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(
                 tmp,
                 {"fuse_integration.rs": FUSE_FIXTURE, "server_shutdown.rs": FIXTURE},
-                extra=["--template-output", "catalog.adoc"],
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             template_lines = (
-                Path(tmp) / "catalog.adoc"
+                Path(tmp) / "fragments" / "template.adoc"
             ).read_text(encoding="utf-8").splitlines()
             include_indices = [
                 idx
@@ -249,16 +253,18 @@ class TestIntegration(unittest.TestCase):
                     {"fuse_integration.rs": FUSE_FIXTURE, "server_shutdown.rs": FIXTURE},
                     extra=["--template", "catalog.adoc"],
                 )
-                self.assertNotEqual(result.returncode, 0)
-                diff_lines = result.stderr.splitlines()
+                self.assertEqual(result.returncode, 0, result.stderr)
+                inserted_lines = (
+                    Path(tmp2) / "catalog.adoc"
+                ).read_text(encoding="utf-8").splitlines()
                 inserted = [
                     idx
-                    for idx, line in enumerate(diff_lines)
-                    if line.startswith("+include::")
-                ]
+                    for idx, line in enumerate(inserted_lines)
+                    if line.startswith("include::")
+                ][1:]
                 self.assertEqual(len(inserted), 3)
                 for idx in inserted:
-                    self.assertEqual(diff_lines[idx - 1], "+")
+                    self.assertEqual(inserted_lines[idx - 1], "")
 
     # @feature Run the generator
     # @case A stale include and a duplicated include each fail the run
@@ -296,13 +302,16 @@ class TestIntegration(unittest.TestCase):
             self.assertFalse((Path(tmp) / "fragments").exists())
 
     # @feature Run the generator
-    # @case A run with no features succeeds and writes no fragments
+    # @case A run with no features succeeds and writes no fragments, only the template
     def test_zero_features_writes_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(tmp, {"plain.rs": "#[test]\nfn plain() {}\n"})
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stderr, "")
-            self.assertFalse((Path(tmp) / "fragments").exists())
+            self.assertEqual(
+                sorted(p.name for p in (Path(tmp) / "fragments").iterdir()),
+                ["template.adoc"],
+            )
 
     # @feature Run the generator
     # @case `--base-url` turns footnote entries inside a part into links to source lines
@@ -382,41 +391,45 @@ class TestIntegration(unittest.TestCase):
             )
 
     # @feature Run the generator
-    # @case `--template-output` on a zero-feature run writes the header-only skeleton
-    def test_zero_features_template_output_writes_skeleton(self):
+    # @case A zero-feature run creates the default template as a header-only skeleton
+    def test_zero_features_template_skeleton(self):
         with tempfile.TemporaryDirectory() as tmp:
-            result = self._run(
-                tmp, {"plain.rs": "#[test]\nfn plain() {}\n"},
-                extra=["--template-output", "catalog.adoc"],
-            )
+            result = self._run(tmp, {"plain.rs": "#[test]\nfn plain() {}\n"})
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stderr, "")
             self.assertEqual(
-                (Path(tmp) / "catalog.adoc").read_bytes(),
+                (Path(tmp) / "fragments" / "template.adoc").read_bytes(),
                 ZERO_FEATURE_TEMPLATE_GOLDEN.encode("utf-8"),
             )
 
     # @feature Run the generator
-    # @case Invalid flag combinations fail before parsing: both template flags together, or a template flag without --output-dir
-    def test_invalid_template_flag_combinations_fail(self):
+    # @case `--output-dir` defaults to docs, and the removed --template-output flag is rejected
+    def test_output_dir_defaults_to_docs_and_template_output_removed(self):
         with tempfile.TemporaryDirectory() as tmp:
+            fixture_dir = Path(tmp) / "tests"
+            fixture_dir.mkdir()
+            (fixture_dir / "fuse_integration.rs").write_text(
+                FUSE_FIXTURE, encoding="utf-8"
+            )
             result = subprocess.run(
-                [str(ROOT / "tests2features"), "tests", "--output-dir", "fragments",
-                 "--template", "catalog.adoc", "--template-output", "other.adoc"],
+                [str(ROOT / "tests2features"), "tests"],
+                cwd=tmp,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(
+                (Path(tmp) / "docs" / "fuse-filesystem" / "header.adoc").exists()
+            )
+            self.assertTrue((Path(tmp) / "docs" / "template.adoc").exists())
+            result = subprocess.run(
+                [str(ROOT / "tests2features"), "tests", "--template-output", "x.adoc"],
                 cwd=tmp,
                 capture_output=True,
                 text=True,
             )
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn("not allowed with argument", result.stderr)
-            result = subprocess.run(
-                [str(ROOT / "tests2features"), "tests", "--template", "catalog.adoc"],
-                cwd=tmp,
-                capture_output=True,
-                text=True,
-            )
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("--output-dir", result.stderr)
+            self.assertIn("unrecognized arguments", result.stderr)
 
 
 if __name__ == "__main__":

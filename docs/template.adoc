@@ -1,0 +1,19 @@
+= Feature catalog
+:toc:
+
+// The generator updates this file in place, adding missing
+// includes; your reordering is preserved.
+
+include::generating-the-catalog/header.adoc[]
+
+include::generating-the-catalog/tests/test_discovery.adoc[]
+
+include::generating-the-catalog/tests/test_integration.adoc[]
+
+include::annotating-tests/header.adoc[]
+
+include::annotating-tests/tests/test_parsing.adoc[]
+
+include::trusting-the-catalog/header.adoc[]
+
+include::trusting-the-catalog/tests/test_validation.adoc[]

@@ -1,6 +1,5 @@
-"""Template support: slugification, suggested templates, include parsing, diffs."""
+"""Template support: slugification, template creation, include parsing, in-place insertion."""
 
-import difflib
 import os
 import re
 
@@ -21,8 +20,8 @@ def suggested_template(include_paths):
         "= Feature catalog",
         ":toc:",
         "",
-        "// Regenerating this file with --template-output overwrites it;",
-        "// copy it before customising.",
+        "// The generator updates this file in place, adding missing",
+        "// includes; your reordering is preserved.",
         "",
     ]
     for index, path in enumerate(include_paths):
@@ -74,8 +73,8 @@ def _insertion_lines(template_lines, expected, missing):
     return positions
 
 
-def diff_suggestion(template_text, expected, missing):
-    """Unified diff inserting *missing* includes into *template_text*."""
+def insert_missing_includes(template_text, expected, missing):
+    """*template_text* with each *missing* include inserted at its anchor, blank-line separated."""
     lines = template_text.splitlines()
     positions = _insertion_lines(lines, expected, missing)
     new_lines = list(lines)
@@ -84,11 +83,7 @@ def diff_suggestion(template_text, expected, missing):
             "",
             "include::%s[]" % missing[order],
         ]
-    return "\n".join(
-        difflib.unified_diff(
-            lines, new_lines, fromfile="template", tofile="template", lineterm=""
-        )
-    )
+    return "\n".join(new_lines) + "\n"
 
 
 def relative_include_paths(fragment_paths, template_path):
