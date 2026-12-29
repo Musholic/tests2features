@@ -20,6 +20,6 @@ jobs:
         run: |
           python3 tests2features tests \
             --embed-source \
-            --base-url https://github.com/Musholic/tests2features/blob/main
+            --base-url https://github.com/Musholic/tests2features/blob/master
       - name: Fail on drift between committed catalog and generator
         run: git diff --exit-code -- docs

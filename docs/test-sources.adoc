@@ -2,7 +2,7 @@
 
 === tests/test_discovery.py
 
-link:https://github.com/Musholic/tests2features/blob/main/tests/test_discovery.py[tests/test_discovery.py]
+link:https://github.com/Musholic/tests2features/blob/master/tests/test_discovery.py[tests/test_discovery.py]
 
 [[src-teststest-discoverypy-test_recursive_prune_sorted_dedupe_and_glob-24]]
 [source,python]
@@ -37,7 +37,7 @@ link:https://github.com/Musholic/tests2features/blob/main/tests/test_discovery.p
 
 === tests/test_integration.py
 
-link:https://github.com/Musholic/tests2features/blob/main/tests/test_integration.py[tests/test_integration.py]
+link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py[tests/test_integration.py]
 
 [[src-teststest-integrationpy-test_fuse_fixture_fragments_golden-191]]
 [source,python]
@@ -519,7 +519,7 @@ if __name__ == "__main__":
 
 === tests/test_parsing.py
 
-link:https://github.com/Musholic/tests2features/blob/main/tests/test_parsing.py[tests/test_parsing.py]
+link:https://github.com/Musholic/tests2features/blob/master/tests/test_parsing.py[tests/test_parsing.py]
 
 [[src-teststest-parsingpy-test_continuation_and_generic_tags-28]]
 [source,python]
@@ -873,7 +873,7 @@ class TestPythonParsing(unittest.TestCase):
 
 === tests/test_validation.py
 
-link:https://github.com/Musholic/tests2features/blob/main/tests/test_validation.py[tests/test_validation.py]
+link:https://github.com/Musholic/tests2features/blob/master/tests/test_validation.py[tests/test_validation.py]
 
 [[src-teststest-validationpy-test_missing_category_at_block_line-27]]
 [source,python]
