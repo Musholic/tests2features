@@ -19,8 +19,8 @@ def _appendix_fragment(parts, parsed_files, sources, base_url):
     for part in parts:
         backings = backings_by_file.setdefault(part.path, [])
         seen = set()
-        for feature in part.features:
-            for group in list(feature.cases.values()) + [feature.un_cased]:
+        for topic in part.topics:
+            for group in list(topic.cases.values()) + [topic.un_cased]:
                 for backing in group:
                     if backing.name not in seen:
                         seen.add(backing.name)
@@ -47,24 +47,24 @@ def _appendix_fragment(parts, parsed_files, sources, base_url):
     return appendix.render_appendix(files, base_url)
 
 
-def _fragments(category_order, category_descs, parts, base_url, embed=False):
-    """(output-relative fragment path, content, category) per header and part.
+def _fragments(topic_order, topic_descs, parts, base_url, embed=False):
+    """(output-relative fragment path, content, topic) per header and part.
 
-    Ordered by category (first-seen discovery order), header before its
-    parts, parts in file discovery order.
+    Ordered by top-level topic (first-seen discovery order), header before
+    its parts, parts in file discovery order.
     """
     fragments = []
-    for category in category_order:
-        category_parts = [part for part in parts if part.category == category]
-        if not category_parts:
+    for topic in topic_order:
+        topic_parts = [part for part in parts if part.topic == topic]
+        if not topic_parts:
             continue
-        slug = template.slugify(category)
+        slug = template.slugify(topic)
         fragments.append((
             "generated/%s/header.adoc" % slug,
-            rendering.render_header(category, category_descs.get(category)),
-            category,
+            rendering.render_header(topic, topic_descs.get(topic)),
+            topic,
         ))
-        for part in category_parts:
+        for part in topic_parts:
             stem = part.path
             for suffix in (".rs", ".py"):
                 if stem.endswith(suffix):
@@ -73,7 +73,7 @@ def _fragments(category_order, category_descs, parts, base_url, embed=False):
             fragments.append((
                 "generated/%s/%s.adoc" % (slug, stem),
                 rendering.render_part(part, base_url=base_url, embed=embed),
-                part.category,
+                part.topic,
             ))
     return fragments
 
@@ -124,9 +124,9 @@ def main(argv=None):
             print("%s:%s: %s" % (path, line, message), file=sys.stderr)
         return 1
 
-    category_order, category_descs, parts = resolution.resolve_files(parsed_files)
+    topic_order, topic_descs, parts = resolution.resolve_files(parsed_files)
     fragments = _fragments(
-        category_order, category_descs, parts, args.base_url, args.embed_source
+        topic_order, topic_descs, parts, args.base_url, args.embed_source
     )
     if args.embed_source:
         appendix_content = _appendix_fragment(parts, parsed_files, sources, args.base_url)

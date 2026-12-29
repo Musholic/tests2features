@@ -15,7 +15,7 @@ class TestTestRanges(unittest.TestCase):
             "fn a() {}\n"
             "\n"
             "fn helper() {}\n"     # unannotated code stays with test a
-            "/// @feature B\n"     # detected, non-backing test b starts
+            "/// @topic B\n"     # detected, non-backing test b starts
             "#[test]\n"
             "fn b() {}\n"
             "/// @case C\n"        # last test c starts

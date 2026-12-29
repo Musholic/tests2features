@@ -1,20 +1,18 @@
-"""Resolution: per-file contributions, aggregated into categories and parts.
+"""Resolution: per-file topic chains, aggregated into top-level topics and parts.
 
-Each parsed file is resolved independently: features and cases stay in
-source (block-line) order inside a part, deduplication is local to the
-file, and no features merge across files. Category descriptions for the
-shared header are first-seen in sorted discovery order.
+Each parsed file is resolved independently: its annotation blocks — the
+file header first, then test blocks in source order — build a linear
+chain of topics. The first ``@topic`` is top level; each later ``@topic``
+whose title is new becomes a sub-topic of the immediately preceding
+topic in that file, and a repeated title reuses the existing topic.
+``@desc`` describes the most recent topic, or, before any ``@topic``,
+the file's intro text. ``@case`` attaches a bullet under the most
+recent topic.
 """
 
 from dataclasses import dataclass, field
 
-from .parsing import (
-    _feature_key,
-    _merged_annotations,
-    _pending_header_flushes,
-    _sorted_tests,
-    normalize,
-)
+from .parsing import _sorted_tests, normalize
 
 
 @dataclass
@@ -25,9 +23,8 @@ class BackingTest:
 
 
 @dataclass
-class Feature:
+class Topic:
     title: str
-    subcategory: object = None
     description: object = None
     cases: dict = field(default_factory=dict)  # case text -> [BackingTest]
     un_cased: list = field(default_factory=list)
@@ -35,142 +32,129 @@ class Feature:
 
 @dataclass
 class Part:
-    """One source file's features under one category, in source order."""
+    """One source file's topic chain, in chain order."""
 
-    category: str
+    topic: str  # the file's top-level topic
     path: str  # POSIX, relative to cwd
-    features: list = field(default_factory=list)  # [Feature], source order
+    topics: list = field(default_factory=list)  # [Topic], chain order
 
 
 @dataclass
 class FileResolution:
-    category_descs: dict = field(default_factory=dict)  # category -> description
-    parts: dict = field(default_factory=dict)  # category -> Part
+    topic_descs: dict = field(default_factory=dict)  # top-level topic -> header text
+    parts: dict = field(default_factory=dict)  # top-level topic -> Part
+
+
+def _apply_block(ann, state):
+    """Apply one annotation block to *state*; returns error messages.
+
+    *state* is a dict with keys ``chain`` (list of Topic), ``by_title``
+    (title -> Topic), ``intro`` (str or None), ``top_descs`` (top-level
+    topic -> header text), ``errors`` (list of (line, message)). The
+    block's own line is used for its errors.
+    """
+    errors = []
+    line = state["line"]
+    topic = None
+    if ann.get("topic"):
+        title = normalize(ann["topic"])
+        topic = state["by_title"].get(title)
+        if topic is None:
+            topic = Topic(title=title)
+            state["by_title"][title] = topic
+            state["chain"].append(topic)
+    if ann.get("desc"):
+        desc = normalize(ann["desc"])
+        if not state["chain"]:
+            if state["intro"] is None:
+                state["intro"] = desc
+            elif state["intro"] != desc:
+                errors.append((line, "conflicting file intro"))
+        else:
+            if topic is None:
+                topic = state["chain"][-1]
+            if topic.description is None:
+                topic.description = desc
+            elif topic.description != desc:
+                errors.append((line, 'conflicting @desc for topic "%s"' % topic.title))
+            if topic is state["chain"][0]:
+                state["top_descs"].setdefault(topic.title, desc)
+    if ann.get("case"):
+        if not state["chain"]:
+            errors.append((line, "dangling @case without a resolved topic"))
+        else:
+            if topic is None:
+                topic = state["chain"][-1]
+            topic.cases.setdefault(normalize(ann["case"]), []).append(
+                state["backing"]
+            )
+    return errors
 
 
 def resolve_file(rel_path, parsed):
-    """Resolve one parsed file into per-category parts. Independent of other files."""
-    header_ann = parsed.header.annotations if parsed.header else {}
-    category_descs = {}
-    # Feature title -> description from a header that names the feature but
-    # not its category; identity is unknown until a test resolves it.
-    pending_feature_desc = {}
-    first_feature_desc = {}  # (category, subcategory, title) -> description, within file
-    parts = {}
-
-    if header_ann.get("category") and header_ann.get("category_desc"):
-        category_descs.setdefault(
-            normalize(header_ann["category"]),
-            normalize(header_ann["category_desc"]),
-        )
-    if (
-        header_ann.get("feature")
-        and header_ann.get("description")
-        and not header_ann.get("category")
-    ):
-        pending_feature_desc.setdefault(
-            normalize(header_ann["feature"]),
-            normalize(header_ann["description"]),
-        )
-    header_only_category_desc, header_only_description = _pending_header_flushes(
-        header_ann
-    )
-    category_desc_flushed = False
-    description_flushed = False
+    """Resolve one parsed file into its topic chain and part. Independent of other files."""
+    chain = []
+    by_title = {}
+    state = {"chain": chain, "by_title": by_title, "intro": None,
+             "top_descs": {}, "errors": []}
+    part = None
     seen_test_names = set()
+
+    if parsed.header:
+        state["line"] = parsed.header.line
+        state["errors"].extend(
+            _apply_block(parsed.header.annotations, state)
+        )
     for test in _sorted_tests(parsed):
         if test.name in seen_test_names:
             continue  # duplicate backing tests deduplicate within the file
         seen_test_names.add(test.name)
-        resolved = _merged_annotations(parsed.header, test)
-        if (
-            header_only_category_desc
-            and not category_desc_flushed
-            and resolved.get("category")
-        ):
-            category_descs.setdefault(
-                normalize(resolved["category"]),
-                normalize(header_only_category_desc),
-            )
-            category_desc_flushed = True
-        if (
-            header_only_description
-            and not description_flushed
-            and resolved.get("feature")
-            and resolved.get("category")
-        ):
-            first_feature_desc.setdefault(
-                _feature_key(resolved),
-                normalize(header_only_description),
-            )
-            description_flushed = True
-        if not resolved.get("feature") or not resolved.get("category"):
+        if not (test.annotations.get("topic") or test.annotations.get("desc")
+                or test.annotations.get("case")):
             continue
-        category_name, subcategory, title = _feature_key(resolved)
-        if test.annotations.get("category_desc"):
-            category_descs.setdefault(
-                category_name, normalize(test.annotations["category_desc"])
-            )
-        part = parts.get(category_name)
-        if part is None:
-            part = Part(category=category_name, path=rel_path)
-            parts[category_name] = part
-        feature_key = (subcategory, title)
-        desc_key = (category_name, subcategory, title)
-        feature = None
-        for existing in part.features:
-            if (existing.subcategory, existing.title) == feature_key:
-                feature = existing
-                break
-        if feature is None:
-            feature = Feature(title=title, subcategory=subcategory)
-            part.features.append(feature)
-        if test.annotations.get("description"):
-            first_feature_desc.setdefault(
-                desc_key, normalize(test.annotations["description"])
-            )
-        if feature.description is None:
-            if desc_key in first_feature_desc:
-                feature.description = first_feature_desc[desc_key]
-            elif title in pending_feature_desc:
-                feature.description = pending_feature_desc[title]
-            elif resolved.get("description"):
-                feature.description = normalize(resolved["description"])
-        backing = BackingTest(path=rel_path, name=test.name, fn_line=test.fn_line)
-        case = normalize(resolved["case"]) if resolved.get("case") else None
-        if case:
-            feature.cases.setdefault(case, []).append(backing)
-        else:
-            feature.un_cased.append(backing)
-    for part in parts.values():
-        for feature in part.features:
-            for backings in feature.cases.values():
-                backings.sort(key=lambda b: b.fn_line)
-            feature.un_cased.sort(key=lambda b: b.fn_line)
-    return FileResolution(category_descs=category_descs, parts=parts)
+        if part is None and chain:
+            part = Part(topic=chain[0].title, path=rel_path, topics=chain)
+        state["line"] = test.block_line
+        state["backing"] = BackingTest(
+            path=rel_path, name=test.name, fn_line=test.fn_line
+        )
+        state["errors"].extend(_apply_block(test.annotations, state))
+
+    topic_descs = dict(state["top_descs"])
+    if chain and state["intro"] is not None:
+        topic_descs.setdefault(chain[0].title, state["intro"])
+    if part is None:
+        return FileResolution(topic_descs=topic_descs, parts={})
+    for topic in chain:
+        for backings in topic.cases.values():
+            backings.sort(key=lambda b: b.fn_line)
+        topic.un_cased.sort(key=lambda b: b.fn_line)
+    return FileResolution(
+        topic_descs=topic_descs, parts={chain[0].title: part}
+    )
 
 
 def resolve_files(parsed_files):
     """*parsed_files*: iterable of ``(rel_posix_path, ParsedFile)``.
 
-    Returns ``(category_order, category_descs, parts)``: categories in
-    first-seen sorted-discovery order, their shared descriptions, and the
-    parts (grouped by category, files in discovery order).
+    Returns ``(topic_order, topic_descs, parts)``: top-level topics in
+    first-seen sorted-discovery order, their shared header texts, and the
+    parts (grouped by top-level topic, files in discovery order).
     """
-    category_order = []
-    category_descs = {}
+    topic_order = []
+    topic_descs = {}
     parts = []
     seen_parts = set()
     for rel_path, parsed in sorted(parsed_files, key=lambda item: item[0]):
         resolution = resolve_file(rel_path, parsed)
-        for category, description in resolution.category_descs.items():
-            category_descs.setdefault(category, description)
-        for category, part in resolution.parts.items():
-            if category not in category_order:
-                category_order.append(category)
-            key = (category, rel_path)
+        for topic, description in resolution.topic_descs.items():
+            topic_descs.setdefault(topic, description)
+        for topic, part in resolution.parts.items():
+            if topic not in topic_order:
+                topic_order.append(topic)
+            key = (topic, rel_path)
             if key in seen_parts:
                 continue
             seen_parts.add(key)
             parts.append(part)
-    return category_order, category_descs, parts
+    return topic_order, topic_descs, parts

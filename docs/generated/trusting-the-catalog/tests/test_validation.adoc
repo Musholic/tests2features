@@ -1,19 +1,13 @@
 === Every run validates before writing
 
-Every feature needs a category and a description; stray `@category`, `@description`, and `@case` tags without a feature dangle and fail. Conflicting descriptions are reported at the later occurrence, and inheriting a header value is not a second occurrence.
+The vocabulary is exactly `@topic`, `@desc`, and `@case`; any other tag fails. A `@case` with no `@topic` in scope dangles at the test's line, and conflicting `@desc` values are reported at the later occurrence.
 
-* A feature without a category fails at the block that declared it.link:#src-tests-test_validation.py-test_missing_category_at_block_line-27[✓]
-* A feature without a description fails at its first backing test.link:#src-tests-test_validation.py-test_missing_description_at_first_backing_block-39[✓]
-* A description from the file header counts for the tests below it.link:#src-tests-test_validation.py-test_header_description_counts_for_backing_test-52[✓]
-* A `@category` without a feature fails instead of floating unattached.link:#src-tests-test_validation.py-test_dangling_category-61[✓]
-* A `@description` without a feature fails instead of floating unattached.link:#src-tests-test_validation.py-test_dangling_description-72[✓]
-* A header that defines a feature makes its own `@category` and `@description` non-dangling.link:#src-tests-test_validation.py-test_header_feature_makes_own_category_and_description_non_dangling-83[✓]
-* A `@case` without a feature fails instead of vanishing silently.link:#src-tests-test_validation.py-test_dangling_case-93[✓]
-* Conflicting category descriptions fail at the later block, not the first.link:#src-tests-test_validation.py-test_conflicting_category_desc_at_later_sorted_block-104[✓]
-* Category descriptions equal after whitespace normalisation do not conflict.link:#src-tests-test_validation.py-test_category_desc_same_after_whitespace_normalisation-121[✓]
-* A header feature description without a category still resolves across files.link:#src-tests-test_validation.py-test_header_feature_description_without_category_resolves_across_files-134[✓]
-* Conflicting feature descriptions fail at the later block, not the first.link:#src-tests-test_validation.py-test_conflicting_description_at_later_block-145[✓]
-* A header-only description conflicting with a test's own description fails.link:#src-tests-test_validation.py-test_header_only_description_conflicts_with_tests_own_description-161[✓]
-* A header-only category description conflicting with a test's own fails.link:#src-tests-test_validation.py-test_header_only_category_desc_conflicts_with_tests_own_category_desc-174[✓]
-* Inheriting a header description is not a second occurrence — it cannot conflict with itself.link:#src-tests-test_validation.py-test_inheriting_header_description_is_not_a_second_occurrence-188[✓]
-* Header-only descriptions wait for a fully resolved test before they can conflict.link:#src-tests-test_validation.py-test_header_only_description_waits_for_fully_resolved_test-198[✓]
+* A `@case` with no `@topic` in scope fails at the block's line.link:#src-tests-test_validation.py-test_dangling_case_without_topic-27[✓]
+* A `@desc` with no `@topic` in scope fails at the block's line.link:#src-tests-test_validation.py-test_dangling_desc_without_topic_is_intro_not_error-38[✓]
+* An unknown tag fails at the block's line.link:#src-tests-test_validation.py-test_unknown_tag_fails-48[✓]
+* A header `@case` with no `@topic` in scope fails at the header's line.link:#src-tests-test_validation.py-test_header_dangling_case_without_topic-60[✓]
+* A topic's `@desc` defined twice with different text fails at the later block.link:#src-tests-test_validation.py-test_conflicting_desc_at_later_block-72[✓]
+* Descs equal after whitespace normalisation do not conflict.link:#src-tests-test_validation.py-test_desc_same_after_whitespace_normalisation-84[✓]
+* Two files' intro texts for the same top-level topic conflict at the later file.link:#src-tests-test_validation.py-test_conflicting_intro_across_files-93[✓]
+* A repeated `@topic` title reuses the file's topic, so its `@desc` is not a second occurrence.link:#src-tests-test_validation.py-test_repeated_topic_title_is_not_a_second_desc_occurrence-108[✓]
+* A nested topic's `@desc` describes that topic, not its parent.link:#src-tests-test_validation.py-test_nested_topic_desc_does_not_conflict_with_parent-117[✓]

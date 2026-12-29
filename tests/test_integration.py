@@ -1,5 +1,5 @@
-# @category Generating the catalog
-# @category_desc One small command turns a tree of annotated tests into
+# @topic Generating the catalog
+# @desc One small command turns a tree of annotated tests into
 #   AsciiDoc fragments and a template. Point it at directories, globs, or
 #   single files; it finds Rust and Python tests, validates, and writes
 #   header and part fragments under an output directory — or nothing, if
@@ -10,11 +10,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = """//! @category Server lifecycle and configuration
-//! @subcategory Graceful shutdown
-//! @feature Clean unmount of FUSE volumes on shutdown
-//! @description When the server stops, it cleanly unmounts all active FUSE
-//!   volumes so mount points are not left stale on the host filesystem.
+FIXTURE = """//! @topic Server lifecycle and configuration
+//! @desc When the server stops, it cleanly unmounts all active FUSE
+///   volumes so mount points are not left stale on the host filesystem.
 
 /// @case Unmounts FUSE volumes during a normal shutdown
 #[test]
@@ -24,29 +22,29 @@ fn test_umount_on_shutdown() { /* ... */ }
 #[test]
 fn test_umount_on_shutdown_after_park() { /* ... */ }
 """
-FUSE_FIXTURE = """//! @category FUSE filesystem
-//! @category_desc Clients mount remote volumes locally and access them with standard filesystem operations.
+FUSE_FIXTURE = """//! @topic FUSE filesystem
+//! @desc Clients mount remote volumes locally and access them with standard filesystem operations.
 
-/// @feature Read and write files through the FUSE mount
-/// @description Clients can read existing files and write new data through
+/// @topic Read and write files through the FUSE mount
+/// @desc Clients can read existing files and write new data through
 ///   the local FUSE mount point across both Btrfs and Zfs storage backends.
 /// @case Read files through the FUSE mount
 #[test]
 fn test_read() { /* ... */ }
 
-/// @feature Read and write files through the FUSE mount
+/// @topic Read and write files through the FUSE mount
 /// @case Write a file through the FUSE mount
 #[test]
 fn test_fuse_write() { /* ... */ }
 
-/// @feature Cross-server file visibility and appending
-/// @description Changes written through one server are immediately visible to
+/// @topic Cross-server file visibility and appending
+/// @desc Changes written through one server are immediately visible to
 ///   other servers serving the same volume, allowing multi-node collaboration.
 /// @case A file written via server 1 is readable from server 2
 #[test]
 fn test_fuse_write_server1_then_read_server2() { /* ... */ }
 
-/// @feature Cross-server file visibility and appending
+/// @topic Cross-server file visibility and appending
 /// @case A file written via server 1 can be appended to from server 2
 #[test]
 fn test_fuse_write_server1_then_append_server2() { /* ... */ }
@@ -62,7 +60,7 @@ Clients can read existing files and write new data through the local FUSE mount 
 * Read files through the FUSE mount.footnote:[`tests/fuse_integration.rs`: `test_read`]
 * Write a file through the FUSE mount.footnote:[`tests/fuse_integration.rs`: `test_fuse_write`]
 
-=== Cross-server file visibility and appending
+==== Cross-server file visibility and appending
 
 Changes written through one server are immediately visible to other servers serving the same volume, allowing multi-node collaboration.
 
@@ -73,10 +71,10 @@ Changes written through one server are immediately visible to other servers serv
 PY_FIXTURE = (ROOT / "tests" / "fixtures" / "python_annotations.py.txt").read_text(
     encoding="utf-8"
 )
-DUPLICATE_NAME_FIXTURE = """//! @category Duplicate backings
-//! @feature A feature backed by the same test name twice
-//! @description The part keeps one backing when a file repeats a test name.
+DUPLICATE_NAME_FIXTURE = """//! @topic Duplicate backings
 
+/// @topic A feature backed by the same test name twice
+/// @desc The part keeps one backing when a file repeats a test name.
 /// @case Repeated backing
 #[test]
 fn test_same_name() { /* ... */ }
@@ -126,8 +124,8 @@ link:https://example.com/repo/tests/fuse_integration.rs[tests/fuse_integration.r
 [[src-tests-fuse_integration.rs-test_read-9]]
 [source,rust]
 ----
-/// @feature Read and write files through the FUSE mount
-/// @description Clients can read existing files and write new data through
+/// @topic Read and write files through the FUSE mount
+/// @desc Clients can read existing files and write new data through
 ///   the local FUSE mount point across both Btrfs and Zfs storage backends.
 /// @case Read files through the FUSE mount
 #[test]
@@ -138,7 +136,7 @@ fn test_read() { /* ... */ }
 [[src-tests-fuse_integration.rs-test_fuse_write-14]]
 [source,rust]
 ----
-/// @feature Read and write files through the FUSE mount
+/// @topic Read and write files through the FUSE mount
 /// @case Write a file through the FUSE mount
 #[test]
 fn test_fuse_write() { /* ... */ }
@@ -148,8 +146,8 @@ fn test_fuse_write() { /* ... */ }
 [[src-tests-fuse_integration.rs-test_fuse_write_server1_then_read_server2-21]]
 [source,rust]
 ----
-/// @feature Cross-server file visibility and appending
-/// @description Changes written through one server are immediately visible to
+/// @topic Cross-server file visibility and appending
+/// @desc Changes written through one server are immediately visible to
 ///   other servers serving the same volume, allowing multi-node collaboration.
 /// @case A file written via server 1 is readable from server 2
 #[test]
@@ -160,7 +158,7 @@ fn test_fuse_write_server1_then_read_server2() { /* ... */ }
 [[src-tests-fuse_integration.rs-test_fuse_write_server1_then_append_server2-26]]
 [source,rust]
 ----
-/// @feature Cross-server file visibility and appending
+/// @topic Cross-server file visibility and appending
 /// @case A file written via server 1 can be appended to from server 2
 #[test]
 fn test_fuse_write_server1_then_append_server2() { /* ... */ }
@@ -182,11 +180,12 @@ class TestIntegration(unittest.TestCase):
             text=True,
         )
 
-    # @feature Run the generator
-    # @description A single `tests2features` invocation with positional inputs
-    #   and `--output-dir` writes one header fragment per category and one
-    #   part fragment per source file. It never runs your tests, writes
-    #   nothing on failure, and `--base-url` makes footnote tests clickable.
+    # @topic Run the generator
+    # @desc A single `tests2features` invocation with positional inputs
+    #   and `--output-dir` writes one header fragment per top-level topic
+    #   and one part fragment per source file. It never runs your tests,
+    #   writes nothing on failure, and `--base-url` makes footnote tests
+    #   clickable.
     # @case A Rust fixture produces one header fragment and one part fragment, both golden
     def test_fuse_fixture_fragments_golden(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -203,7 +202,7 @@ class TestIntegration(unittest.TestCase):
                 FUSE_PART_GOLDEN.encode("utf-8"),
             )
 
-    # @feature Run the generator
+    # @topic Run the generator
     # @case A Python fixture produces the same fragment shape as a Rust one
     def test_python_fixture_fragment_golden(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -221,7 +220,7 @@ class TestIntegration(unittest.TestCase):
                 PY_PART_GOLDEN.encode("utf-8"),
             )
 
-    # @feature Run the generator
+    # @topic Run the generator
     # @case A missing template is created at the default path with every header and part include in discovery order
     def test_template_created_at_default_path(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -236,7 +235,7 @@ class TestIntegration(unittest.TestCase):
                 TEMPLATE_GOLDEN.encode("utf-8"),
             )
 
-    # @feature Run the generator
+    # @topic Run the generator
     # @case A template missing generated includes succeeds and the includes are inserted in place on disk
     def test_missing_includes_inserted_in_place(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -268,7 +267,7 @@ class TestIntegration(unittest.TestCase):
             ])
             self.assertTrue((Path(tmp) / "fragments").exists())
 
-    # @feature Run the generator
+    # @topic Run the generator
     # @case Created templates and in-place inserts separate every include with a blank line
     def test_includes_separated_by_blank_lines(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -315,7 +314,7 @@ class TestIntegration(unittest.TestCase):
                 for idx in inserted:
                     self.assertEqual(inserted_lines[idx - 1], "")
 
-    # @feature Run the generator
+    # @topic Run the generator
     # @case A stale include and a duplicated include each fail the run
     def test_template_stale_and_duplicate_includes_fail(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -334,7 +333,7 @@ class TestIntegration(unittest.TestCase):
             self.assertIn("template has stale includes:", result.stderr)
             self.assertFalse((Path(tmp) / "fragments").exists())
 
-    # @feature Run the generator
+    # @topic Run the generator
     # @case Validation errors are sorted by path then line on stderr, and nothing is written
     def test_validation_failure_sorted_and_no_output(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -346,11 +345,11 @@ class TestIntegration(unittest.TestCase):
             self.assertEqual(
                 result.stderr,
                 "tests/a.rs:1: annotation block is not directly above a test\n"
-                "tests/b.rs:1: dangling @case without a resolved feature\n",
+                "tests/b.rs:1: dangling @case without a resolved topic\n",
             )
             self.assertFalse((Path(tmp) / "fragments").exists())
 
-    # @feature Run the generator
+    # @topic Run the generator
     # @case A run with no features succeeds and writes no fragments, only the template
     def test_zero_features_writes_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -362,7 +361,7 @@ class TestIntegration(unittest.TestCase):
                 ["template.adoc"],
             )
 
-    # @feature Run the generator
+    # @topic Run the generator
     # @case `--base-url` turns footnote entries inside a part into links to source lines
     def test_base_url_inside_part(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -380,7 +379,7 @@ class TestIntegration(unittest.TestCase):
                 part,
             )
 
-    # @feature Run the generator
+    # @topic Run the generator
     # @case Duplicate backing tests deduplicate within a file: a repeated test name yields one backing
     def test_duplicate_test_name_within_file_deduplicates_backing(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -392,17 +391,17 @@ class TestIntegration(unittest.TestCase):
             ).read_bytes()
             self.assertEqual(part, DUPLICATE_NAME_PART_GOLDEN.encode("utf-8"))
 
-    # @feature Run the generator
-    # @case A category description defined on a second file still counts for the shared header
-    def test_category_desc_on_second_file_counts_for_header(self):
+    # @topic Run the generator
+    # @case A top-level topic description defined on a second file still counts for the shared header
+    def test_topic_desc_on_second_file_counts_for_header(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(tmp, {
-                "a.rs": "//! @category Shared\n"
-                "/// @feature A feature\n/// @description A desc.\n"
+                "a.rs": "//! @topic Shared\n"
+                "/// @topic A topic\n/// @desc A desc.\n"
                 "/// @case A\n#[test]\nfn a() {}\n",
-                "b.rs": "//! @category Shared\n"
-                "//! @category_desc Shared intro from the second file.\n"
-                "/// @feature A feature\n/// @description A desc.\n"
+                "b.rs": "//! @topic Shared\n"
+                "//! @desc Shared intro from the second file.\n"
+                "/// @topic A topic\n/// @desc A desc.\n"
                 "/// @case B\n#[test]\nfn b() {}\n",
             })
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -414,32 +413,36 @@ class TestIntegration(unittest.TestCase):
                 ("== Shared\n\nShared intro from the second file.\n").encode("utf-8"),
             )
 
-    # @feature Run the generator
-    # @case Subcategory headings repeat across parts when files share a subcategory
-    def test_subcategory_headings_repeat_across_parts(self):
+    # @topic Run the generator
+    # @case Nested topic headings repeat across parts when files share a sub-topic
+    def test_nested_topic_headings_repeat_across_parts(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(tmp, {
-                "a.rs": "//! @category Cats\n//! @subcategory Shared sub\n"
-                "/// @feature First\n/// @description First feature.\n"
-                "/// @case A\n#[test]\nfn a() {}\n",
-                "b.rs": "//! @category Cats\n//! @subcategory Shared sub\n"
-                "/// @feature Second\n/// @description Second feature.\n"
+                "a.rs": "//! @topic Cats\n"
+                "/// @topic Shared sub\n/// @case A\n#[test]\nfn a() {}\n"
+                "\n/// @topic First\n/// @desc First feature.\n"
                 "/// @case B\n#[test]\nfn b() {}\n",
+                "b.rs": "//! @topic Cats\n"
+                "/// @topic Shared sub\n/// @case C\n#[test]\nfn c() {}\n"
+                "\n/// @topic Second\n/// @desc Second feature.\n"
+                "/// @case D\n#[test]\nfn d() {}\n",
             })
             self.assertEqual(result.returncode, 0, result.stderr)
             base = Path(tmp) / "fragments" / "generated" / "cats" / "tests"
             self.assertEqual(
                 (base / "a.adoc").read_bytes(),
-                ("=== Shared sub\n\n==== First\n\nFirst feature.\n\n"
-                 "* A.footnote:[`tests/a.rs`: `a`]\n").encode("utf-8"),
+                ("=== Shared sub\n\n* A.footnote:[`tests/a.rs`: `a`]\n\n"
+                 "==== First\n\nFirst feature.\n\n"
+                 "* B.footnote:[`tests/a.rs`: `b`]\n").encode("utf-8"),
             )
             self.assertEqual(
                 (base / "b.adoc").read_bytes(),
-                ("=== Shared sub\n\n==== Second\n\nSecond feature.\n\n"
-                 "* B.footnote:[`tests/b.rs`: `b`]\n").encode("utf-8"),
+                ("=== Shared sub\n\n* C.footnote:[`tests/b.rs`: `c`]\n\n"
+                 "==== Second\n\nSecond feature.\n\n"
+                 "* D.footnote:[`tests/b.rs`: `d`]\n").encode("utf-8"),
             )
 
-    # @feature Run the generator
+    # @topic Run the generator
     # @case A zero-feature run creates the default template as a header-only skeleton
     def test_zero_features_template_skeleton(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -451,7 +454,7 @@ class TestIntegration(unittest.TestCase):
                 ZERO_FEATURE_TEMPLATE_GOLDEN.encode("utf-8"),
             )
 
-    # @feature Run the generator
+    # @topic Run the generator
     # @case `--embed-source` links backings inline as numbered anchor links
     def test_embed_source_links_are_inline_check_mark_anchor_links(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -474,7 +477,7 @@ class TestIntegration(unittest.TestCase):
             self.assertNotIn("[`test_read`]", part)
             self.assertNotIn("]", part.replace("[✓]", ""))
 
-    # @feature Run the generator
+    # @topic Run the generator
     # @case `--embed-source` writes a test sources appendix and appends its include last
     def test_embed_source_appendix_fragment_and_template_include(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -497,13 +500,13 @@ class TestIntegration(unittest.TestCase):
                  "include::generated/test-sources.adoc[]\n").encode("utf-8"),
             )
 
-    # @feature Run the generator
+    # @topic Run the generator
     # @case Duplicate test names in one file keep distinct ranges and anchors
     def test_embed_source_duplicate_names_keep_distinct_ranges(self):
         fixture = (
-            "//! @category Duplicate backings\n"
-            "//! @feature A feature backed by the same test name twice\n"
-            "//! @description A desc.\n"
+            "//! @topic Duplicate backings\n"
+            "/// @topic A feature backed by the same test name twice\n"
+            "/// @desc A desc.\n"
             "/// @case First\n#[test]\nfn test_same_name() { /* first */ }\n\n"
             "/// @case Second\n#[test]\nfn test_same_name() { /* second */ }\n"
         )
@@ -521,7 +524,7 @@ class TestIntegration(unittest.TestCase):
             self.assertIn("/* first */", appendix)
             self.assertNotIn("/* second */", appendix)
 
-    # @feature Run the generator
+    # @topic Run the generator
     # @case The appendix include is inserted after existing includes in an in-place template
     def test_embed_source_appendix_include_inserted_after_existing(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -543,7 +546,7 @@ class TestIntegration(unittest.TestCase):
             ]
             self.assertEqual(includes[-1], "fragments/generated/test-sources.adoc")
 
-    # @feature Run the generator
+    # @topic Run the generator
     # @case A rerun deletes the generated directory's contents before writing, so stale fragments do not survive
     def test_rerun_clears_generated_directory(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -563,12 +566,12 @@ class TestIntegration(unittest.TestCase):
                 ["fuse-filesystem/header.adoc", "fuse-filesystem/tests/fuse_integration.adoc"],
             )
 
-    # @feature Run the generator
+    # @topic Run the generator
     # @case `--output-dir` defaults to docs, and the removed --template-output flag is rejected
     def test_output_dir_defaults_to_docs_and_template_output_removed(self):
         with tempfile.TemporaryDirectory() as tmp:
             fixture_dir = Path(tmp) / "tests"
-            fixture_dir.mkdir(exist_ok=True)
+            fixture_dir.mkdir()
             (fixture_dir / "fuse_integration.rs").write_text(
                 FUSE_FIXTURE, encoding="utf-8"
             )

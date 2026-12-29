@@ -14,10 +14,6 @@ def normalize(text):
     return re.sub(r"\s+", " ", text).strip()
 
 
-def _norm_or_none(value):
-    return normalize(value) if value else None
-
-
 def _strip_comment(line, prefix):
     stripped = line.lstrip()
     if not stripped.startswith(prefix):
@@ -90,33 +86,8 @@ def _is_comment(line, prefix):
     return stripped.startswith(prefix) and not stripped.startswith("////")
 
 
-def _merged_annotations(header, test):
-    merged = dict(header.annotations if header else {})
-    merged.update(test.annotations)
-    return merged
-
-
 def _sorted_tests(parsed):
     return sorted(parsed.tests, key=lambda t: t.block_line or t.fn_line)
-
-
-def _pending_header_flushes(header_ann):
-    """Header descriptions with no companion tag, pending a fully-resolved test."""
-    header_only_category_desc = (
-        header_ann.get("category_desc") if not header_ann.get("category") else None
-    )
-    header_only_description = (
-        header_ann.get("description") if not header_ann.get("feature") else None
-    )
-    return header_only_category_desc, header_only_description
-
-
-def _feature_key(resolved):
-    return (
-        _norm_or_none(resolved.get("category")),
-        _norm_or_none(resolved.get("subcategory")),
-        _norm_or_none(resolved.get("feature")),
-    )
 
 
 def _find_fn(lines, start):

@@ -1,5 +1,5 @@
-# @category Generating the catalog
-# @category_desc One small command turns a tree of annotated tests into
+# @topic Generating the catalog
+# @desc One small command turns a tree of annotated tests into
 #   AsciiDoc fragments and a template. Point it at directories, globs, or
 #   single files; it finds Rust and Python tests, validates, and writes
 #   header and part fragments under an output directory — or nothing, if
@@ -15,8 +15,8 @@ from tests2features.discovery import discover
 
 
 class TestDiscovery(unittest.TestCase):
-    # @feature Find your test files
-    # @description Directories are walked recursively and globs expanded
+    # @topic Find your test files
+    # @desc Directories are walked recursively and globs expanded
     #   for `.rs` and `.py` files. Results are sorted and deduplicated,
     #   `.git` and `target` are pruned, and language is chosen by
     #   extension.

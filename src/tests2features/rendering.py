@@ -1,4 +1,4 @@
-"""AsciiDoc rendering: one header fragment per category, one part per file."""
+"""AsciiDoc rendering: one header fragment per top-level topic, one part per file."""
 
 from .appendix import anchor_for
 
@@ -31,38 +31,40 @@ def _description_block(description, un_cased, base_url, embed=False):
     return description + "." + footnote
 
 
-def render_header(category, description):
+def render_header(topic, description):
     """Header fragment: the ``==`` heading and, when present, the description."""
-    blocks = ["== %s" % category]
+    blocks = ["== %s" % topic]
     if description:
         blocks.append(description)
     return "\n\n".join(blocks) + "\n"
 
 
 def render_part(part, base_url=None, embed=False):
-    """Part fragment: one file's features under one category, in source order."""
+    """Part fragment: one file's topic chain, in chain order.
+
+    Headings repeat per part at the topic's chain depth (``===`` and
+    deeper); the top-level topic's ``==`` heading lives in the header
+    fragment only.
+    """
     blocks = []
-    last_subcategory = object()
-    for feature in part.features:
-        if feature.subcategory is not None and feature.subcategory != last_subcategory:
-            blocks.append("=== %s" % feature.subcategory)
-        last_subcategory = feature.subcategory
-        level = "=== " if feature.subcategory is None else "==== "
-        blocks.append(level + feature.title)
-        if feature.description:
+    for depth, topic in enumerate(part.topics):
+        if depth == 0:
+            continue
+        blocks.append("%s %s" % ("=" * (depth + 2), topic.title))
+        if topic.description:
             blocks.append(
                 _description_block(
-                    feature.description, feature.un_cased, base_url, embed
+                    topic.description, topic.un_cased, base_url, embed
                 )
             )
-        elif feature.un_cased:
-            blocks.append(_footnote(feature.un_cased, base_url, embed))
+        elif topic.un_cased:
+            blocks.append(_footnote(topic.un_cased, base_url, embed))
         bullets = [
             "* %s%s" % (
                 case if case.endswith(".") else case + ".",
-                _footnote(feature.cases[case], base_url, embed),
+                _footnote(topic.cases[case], base_url, embed),
             )
-            for case in feature.cases  # source order
+            for case in topic.cases  # source order
         ]
         if bullets:
             blocks.append("\n".join(bullets))
