@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import shutil
 import sys
 
 from . import appendix, discovery, parsing, rendering, resolution, template, validation
@@ -59,7 +60,7 @@ def _fragments(category_order, category_descs, parts, base_url, embed=False):
             continue
         slug = template.slugify(category)
         fragments.append((
-            "%s/header.adoc" % slug,
+            "generated/%s/header.adoc" % slug,
             rendering.render_header(category, category_descs.get(category)),
             category,
         ))
@@ -70,7 +71,7 @@ def _fragments(category_order, category_descs, parts, base_url, embed=False):
                     stem = stem[: -len(suffix)]
                     break
             fragments.append((
-                "%s/%s.adoc" % (slug, stem),
+                "generated/%s/%s.adoc" % (slug, stem),
                 rendering.render_part(part, base_url=base_url, embed=embed),
                 part.category,
             ))
@@ -130,7 +131,7 @@ def main(argv=None):
     if args.embed_source:
         appendix_content = _appendix_fragment(parts, parsed_files, sources, args.base_url)
         if appendix_content is not None:
-            fragments.append(("test-sources.adoc", appendix_content, None))
+            fragments.append(("generated/test-sources.adoc", appendix_content, None))
 
     template_path = args.template or os.path.join(args.output_dir, "template.adoc")
     include_paths = template.relative_include_paths(
@@ -164,6 +165,15 @@ def main(argv=None):
             )
     else:
         template_text = template.suggested_template(include_paths)
+
+    generated_dir = os.path.join(args.output_dir, "generated")
+    if os.path.isdir(generated_dir):
+        for name in os.listdir(generated_dir):
+            stale_path = os.path.join(generated_dir, name)
+            if os.path.isdir(stale_path):
+                shutil.rmtree(stale_path)
+            else:
+                os.remove(stale_path)
 
     for path, content, _cat in fragments:
         target = os.path.join(args.output_dir, path)

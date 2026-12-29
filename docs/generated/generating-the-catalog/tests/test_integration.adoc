@@ -19,4 +19,5 @@ A single `tests2features` invocation with positional inputs and `--output-dir` w
 * `--embed-source` writes a test sources appendix and appends its include last.link:#src-tests-test_integration.py-test_embed_source_appendix_fragment_and_template_include-479[🐛]
 * Duplicate test names in one file keep distinct ranges and anchors.link:#src-tests-test_integration.py-test_embed_source_duplicate_names_keep_distinct_ranges-502[🐛]
 * The appendix include is inserted after existing includes in an in-place template.link:#src-tests-test_integration.py-test_embed_source_appendix_include_inserted_after_existing-526[🐛]
-* `--output-dir` defaults to docs, and the removed --template-output flag is rejected.link:#src-tests-test_integration.py-test_output_dir_defaults_to_docs_and_template_output_removed-548[🐛]
+* A rerun deletes the generated directory's contents before writing, so stale fragments do not survive.link:#src-tests-test_integration.py-test_rerun_clears_generated_directory-548[🐛]
+* `--output-dir` defaults to docs, and the removed --template-output flag is rejected.link:#src-tests-test_integration.py-test_output_dir_defaults_to_docs_and_template_output_removed-568[🐛]

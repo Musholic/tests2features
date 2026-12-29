@@ -109,13 +109,13 @@ TEMPLATE_GOLDEN = """= Feature catalog
 // The generator updates this file in place, adding missing
 // includes; your reordering is preserved.
 
-include::fuse-filesystem/header.adoc[]
+include::generated/fuse-filesystem/header.adoc[]
 
-include::fuse-filesystem/tests/fuse_integration.adoc[]
+include::generated/fuse-filesystem/tests/fuse_integration.adoc[]
 
-include::server-lifecycle-and-configuration/header.adoc[]
+include::generated/server-lifecycle-and-configuration/header.adoc[]
 
-include::server-lifecycle-and-configuration/tests/server_shutdown.adoc[]
+include::generated/server-lifecycle-and-configuration/tests/server_shutdown.adoc[]
 """
 EMBED_APPENDIX_GOLDEN = """== Test sources
 
@@ -171,7 +171,7 @@ fn test_fuse_write_server1_then_append_server2() { /* ... */ }
 class TestIntegration(unittest.TestCase):
     def _run(self, tmp, files, extra=()):
         fixture_dir = Path(tmp) / "tests"
-        fixture_dir.mkdir()
+        fixture_dir.mkdir(exist_ok=True)
         for name, content in files.items():
             (fixture_dir / name).write_text(content, encoding="utf-8")
         return subprocess.run(
@@ -193,7 +193,7 @@ class TestIntegration(unittest.TestCase):
             result = self._run(tmp, {"fuse_integration.rs": FUSE_FIXTURE})
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stderr, "")
-            base = Path(tmp) / "fragments" / "fuse-filesystem"
+            base = Path(tmp) / "fragments" / "generated" / "fuse-filesystem"
             self.assertEqual(
                 (base / "header.adoc").read_bytes(),
                 FUSE_HEADER_GOLDEN.encode("utf-8"),
@@ -210,7 +210,7 @@ class TestIntegration(unittest.TestCase):
             result = self._run(tmp, {"py_annotations.py": PY_FIXTURE})
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stderr, "")
-            base = Path(tmp) / "fragments" / "catalog-generation"
+            base = Path(tmp) / "fragments" / "generated" / "catalog-generation"
             self.assertEqual(
                 (base / "header.adoc").read_bytes(),
                 ("== Catalog generation\n\n"
@@ -242,7 +242,7 @@ class TestIntegration(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "catalog.adoc").write_text(
                 "= Feature catalog\n\n"
-                "include::fragments/fuse-filesystem/header.adoc[]\n",
+                "include::fragments/generated/fuse-filesystem/header.adoc[]\n",
                 encoding="utf-8",
             )
             result = self._run(
@@ -261,10 +261,10 @@ class TestIntegration(unittest.TestCase):
                 if line.startswith("include::")
             ]
             self.assertEqual(includes, [
-                "fragments/fuse-filesystem/header.adoc",
-                "fragments/fuse-filesystem/tests/fuse_integration.adoc",
-                "fragments/server-lifecycle-and-configuration/header.adoc",
-                "fragments/server-lifecycle-and-configuration/tests/server_shutdown.adoc",
+                "fragments/generated/fuse-filesystem/header.adoc",
+                "fragments/generated/fuse-filesystem/tests/fuse_integration.adoc",
+                "fragments/generated/server-lifecycle-and-configuration/header.adoc",
+                "fragments/generated/server-lifecycle-and-configuration/tests/server_shutdown.adoc",
             ])
             self.assertTrue((Path(tmp) / "fragments").exists())
 
@@ -294,7 +294,7 @@ class TestIntegration(unittest.TestCase):
             with tempfile.TemporaryDirectory() as tmp2:
                 (Path(tmp2) / "catalog.adoc").write_text(
                     "= Feature catalog\n\n"
-                    "include::fragments/fuse-filesystem/header.adoc[]\n",
+                    "include::fragments/generated/fuse-filesystem/header.adoc[]\n",
                     encoding="utf-8",
                 )
                 result = self._run(
@@ -320,8 +320,8 @@ class TestIntegration(unittest.TestCase):
     def test_template_stale_and_duplicate_includes_fail(self):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "catalog.adoc").write_text(
-                "include::fragments/fuse-filesystem/header.adoc[]\n"
-                "include::fragments/fuse-filesystem/header.adoc[]\n"
+                "include::fragments/generated/fuse-filesystem/header.adoc[]\n"
+                "include::fragments/generated/fuse-filesystem/header.adoc[]\n"
                 "include::fragments/gone/header.adoc[]\n",
                 encoding="utf-8",
             )
@@ -372,7 +372,7 @@ class TestIntegration(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             part = (
-                Path(tmp) / "fragments" / "fuse-filesystem" / "tests"
+                Path(tmp) / "fragments" / "generated" / "fuse-filesystem" / "tests"
                 / "fuse_integration.adoc"
             ).read_text(encoding="utf-8")
             self.assertIn(
@@ -387,7 +387,7 @@ class TestIntegration(unittest.TestCase):
             result = self._run(tmp, {"duplicate_name.rs": DUPLICATE_NAME_FIXTURE})
             self.assertEqual(result.returncode, 0, result.stderr)
             part = (
-                Path(tmp) / "fragments" / "duplicate-backings" / "tests"
+                Path(tmp) / "fragments" / "generated" / "duplicate-backings" / "tests"
                 / "duplicate_name.adoc"
             ).read_bytes()
             self.assertEqual(part, DUPLICATE_NAME_PART_GOLDEN.encode("utf-8"))
@@ -407,7 +407,7 @@ class TestIntegration(unittest.TestCase):
             })
             self.assertEqual(result.returncode, 0, result.stderr)
             header = (
-                Path(tmp) / "fragments" / "shared" / "header.adoc"
+                Path(tmp) / "fragments" / "generated" / "shared" / "header.adoc"
             ).read_bytes()
             self.assertEqual(
                 header,
@@ -427,7 +427,7 @@ class TestIntegration(unittest.TestCase):
                 "/// @case B\n#[test]\nfn b() {}\n",
             })
             self.assertEqual(result.returncode, 0, result.stderr)
-            base = Path(tmp) / "fragments" / "cats" / "tests"
+            base = Path(tmp) / "fragments" / "generated" / "cats" / "tests"
             self.assertEqual(
                 (base / "a.adoc").read_bytes(),
                 ("=== Shared sub\n\n==== First\n\nFirst feature.\n\n"
@@ -461,7 +461,7 @@ class TestIntegration(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             part = (
-                Path(tmp) / "fragments" / "fuse-filesystem" / "tests"
+                Path(tmp) / "fragments" / "generated" / "fuse-filesystem" / "tests"
                 / "fuse_integration.adoc"
             ).read_text(encoding="utf-8")
             self.assertIn(
@@ -484,7 +484,7 @@ class TestIntegration(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(
-                (Path(tmp) / "fragments" / "test-sources.adoc").read_bytes(),
+                (Path(tmp) / "fragments" / "generated" / "test-sources.adoc").read_bytes(),
                 EMBED_APPENDIX_GOLDEN.encode("utf-8"),
             )
             self.assertEqual(
@@ -492,9 +492,9 @@ class TestIntegration(unittest.TestCase):
                 ("= Feature catalog\n:toc:\n\n"
                  "// The generator updates this file in place, adding missing\n"
                  "// includes; your reordering is preserved.\n\n"
-                 "include::fuse-filesystem/header.adoc[]\n\n"
-                 "include::fuse-filesystem/tests/fuse_integration.adoc[]\n\n"
-                 "include::test-sources.adoc[]\n").encode("utf-8"),
+                 "include::generated/fuse-filesystem/header.adoc[]\n\n"
+                 "include::generated/fuse-filesystem/tests/fuse_integration.adoc[]\n\n"
+                 "include::generated/test-sources.adoc[]\n").encode("utf-8"),
             )
 
     # @feature Run the generator
@@ -513,7 +513,7 @@ class TestIntegration(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             appendix = (
-                Path(tmp) / "fragments" / "test-sources.adoc"
+                Path(tmp) / "fragments" / "generated" / "test-sources.adoc"
             ).read_text(encoding="utf-8")
             self.assertIn(
                 "[[src-tests-duplicate_name.rs-test_same_name-6]]", appendix
@@ -527,7 +527,7 @@ class TestIntegration(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "catalog.adoc").write_text(
                 "= Feature catalog\n\n"
-                "include::fragments/fuse-filesystem/header.adoc[]\n",
+                "include::fragments/generated/fuse-filesystem/header.adoc[]\n",
                 encoding="utf-8",
             )
             result = self._run(
@@ -541,14 +541,34 @@ class TestIntegration(unittest.TestCase):
                 .read_text(encoding="utf-8").splitlines()
                 if line.startswith("include::")
             ]
-            self.assertEqual(includes[-1], "fragments/test-sources.adoc")
+            self.assertEqual(includes[-1], "fragments/generated/test-sources.adoc")
+
+    # @feature Run the generator
+    # @case A rerun deletes the generated directory's contents before writing, so stale fragments do not survive
+    def test_rerun_clears_generated_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._run(tmp, {"fuse_integration.rs": FUSE_FIXTURE})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            (Path(tmp) / "fragments" / "generated" / "stale").mkdir()
+            (Path(tmp) / "fragments" / "generated" / "stale" / "old.adoc").write_text(
+                "stale", encoding="utf-8"
+            )
+            result = self._run(tmp, {"fuse_integration.rs": FUSE_FIXTURE})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(
+                sorted(
+                    p.relative_to(Path(tmp) / "fragments" / "generated").as_posix()
+                    for p in (Path(tmp) / "fragments" / "generated").rglob("*.adoc")
+                ),
+                ["fuse-filesystem/header.adoc", "fuse-filesystem/tests/fuse_integration.adoc"],
+            )
 
     # @feature Run the generator
     # @case `--output-dir` defaults to docs, and the removed --template-output flag is rejected
     def test_output_dir_defaults_to_docs_and_template_output_removed(self):
         with tempfile.TemporaryDirectory() as tmp:
             fixture_dir = Path(tmp) / "tests"
-            fixture_dir.mkdir()
+            fixture_dir.mkdir(exist_ok=True)
             (fixture_dir / "fuse_integration.rs").write_text(
                 FUSE_FIXTURE, encoding="utf-8"
             )
@@ -560,7 +580,7 @@ class TestIntegration(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertTrue(
-                (Path(tmp) / "docs" / "fuse-filesystem" / "header.adoc").exists()
+                (Path(tmp) / "docs" / "generated" / "fuse-filesystem" / "header.adoc").exists()
             )
             self.assertTrue((Path(tmp) / "docs" / "template.adoc").exists())
             result = subprocess.run(

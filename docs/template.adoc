@@ -4,18 +4,18 @@
 // The generator updates this file in place, adding missing
 // includes; your reordering is preserved.
 
-include::generating-the-catalog/header.adoc[]
+include::generated/generating-the-catalog/header.adoc[]
 
-include::generating-the-catalog/tests/test_discovery.adoc[]
+include::generated/generating-the-catalog/tests/test_discovery.adoc[]
 
-include::generating-the-catalog/tests/test_integration.adoc[]
+include::generated/generating-the-catalog/tests/test_integration.adoc[]
 
-include::annotating-tests/header.adoc[]
+include::generated/annotating-tests/header.adoc[]
 
-include::annotating-tests/tests/test_parsing.adoc[]
+include::generated/annotating-tests/tests/test_parsing.adoc[]
 
-include::trusting-the-catalog/header.adoc[]
+include::generated/trusting-the-catalog/header.adoc[]
 
-include::trusting-the-catalog/tests/test_validation.adoc[]
+include::generated/trusting-the-catalog/tests/test_validation.adoc[]
 
-include::test-sources.adoc[]
+include::generated/test-sources.adoc[]
