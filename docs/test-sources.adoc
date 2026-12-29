@@ -4,7 +4,7 @@
 
 link:https://github.com/Musholic/tests2features/blob/master/tests/test_discovery.py[tests/test_discovery.py]
 
-[[src-teststest-discoverypy-test_recursive_prune_sorted_dedupe_and_glob-24]]
+[[src-tests-test_discovery.py-test_recursive_prune_sorted_dedupe_and_glob-24]]
 [source,python]
 ----
     # @feature Find your test files
@@ -39,7 +39,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_discovery
 
 link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py[tests/test_integration.py]
 
-[[src-teststest-integrationpy-test_fuse_fixture_fragments_golden-191]]
+[[src-tests-test_integration.py-test_fuse_fixture_fragments_golden-191]]
 [source,python]
 ----
     # @feature Run the generator
@@ -65,7 +65,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-teststest-integrationpy-test_python_fixture_fragment_golden-208]]
+[[src-tests-test_integration.py-test_python_fixture_fragment_golden-208]]
 [source,python]
 ----
     # @feature Run the generator
@@ -88,7 +88,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-teststest-integrationpy-test_template_created_at_default_path-226]]
+[[src-tests-test_integration.py-test_template_created_at_default_path-226]]
 [source,python]
 ----
     # @feature Run the generator
@@ -108,7 +108,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-teststest-integrationpy-test_missing_includes_inserted_in_place-241]]
+[[src-tests-test_integration.py-test_missing_includes_inserted_in_place-241]]
 [source,python]
 ----
     # @feature Run the generator
@@ -145,7 +145,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-teststest-integrationpy-test_includes_separated_by_blank_lines-273]]
+[[src-tests-test_integration.py-test_includes_separated_by_blank_lines-273]]
 [source,python]
 ----
     # @feature Run the generator
@@ -197,7 +197,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-teststest-integrationpy-test_template_stale_and_duplicate_includes_fail-320]]
+[[src-tests-test_integration.py-test_template_stale_and_duplicate_includes_fail-320]]
 [source,python]
 ----
     # @feature Run the generator
@@ -221,7 +221,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-teststest-integrationpy-test_validation_failure_sorted_and_no_output-339]]
+[[src-tests-test_integration.py-test_validation_failure_sorted_and_no_output-339]]
 [source,python]
 ----
     # @feature Run the generator
@@ -242,7 +242,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-teststest-integrationpy-test_zero_features_writes_nothing-355]]
+[[src-tests-test_integration.py-test_zero_features_writes_nothing-355]]
 [source,python]
 ----
     # @feature Run the generator
@@ -259,7 +259,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-teststest-integrationpy-test_base_url_inside_part-367]]
+[[src-tests-test_integration.py-test_base_url_inside_part-367]]
 [source,python]
 ----
     # @feature Run the generator
@@ -282,7 +282,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-teststest-integrationpy-test_duplicate_test_name_within_file_deduplicates_backing-385]]
+[[src-tests-test_integration.py-test_duplicate_test_name_within_file_deduplicates_backing-385]]
 [source,python]
 ----
     # @feature Run the generator
@@ -299,7 +299,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-teststest-integrationpy-test_category_desc_on_second_file_counts_for_header-397]]
+[[src-tests-test_integration.py-test_category_desc_on_second_file_counts_for_header-397]]
 [source,python]
 ----
     # @feature Run the generator
@@ -326,7 +326,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-teststest-integrationpy-test_subcategory_headings_repeat_across_parts-419]]
+[[src-tests-test_integration.py-test_subcategory_headings_repeat_across_parts-419]]
 [source,python]
 ----
     # @feature Run the generator
@@ -356,7 +356,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-teststest-integrationpy-test_zero_features_template_skeleton-444]]
+[[src-tests-test_integration.py-test_zero_features_template_skeleton-444]]
 [source,python]
 ----
     # @feature Run the generator
@@ -373,7 +373,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-teststest-integrationpy-test_embed_source_links_are_inline_bug_icon_anchor_links-456]]
+[[src-tests-test_integration.py-test_embed_source_links_are_inline_bug_icon_anchor_links-456]]
 [source,python]
 ----
     # @feature Run the generator
@@ -391,7 +391,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
             ).read_text(encoding="utf-8")
             self.assertIn(
                 "* Read files through the FUSE mount."
-                "link:#src-testsfuse-integrationrs-test_read-9[🐛]",
+                "link:#src-tests-fuse_integration.rs-test_read-9[🐛]",
                 part,
             )
             self.assertNotIn("footnote:[", part)
@@ -401,7 +401,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-teststest-integrationpy-test_embed_source_appendix_fragment_and_template_include-479]]
+[[src-tests-test_integration.py-test_embed_source_appendix_fragment_and_template_include-479]]
 [source,python]
 ----
     # @feature Run the generator
@@ -429,7 +429,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-teststest-integrationpy-test_embed_source_duplicate_names_keep_distinct_ranges-502]]
+[[src-tests-test_integration.py-test_embed_source_duplicate_names_keep_distinct_ranges-502]]
 [source,python]
 ----
     # @feature Run the generator
@@ -451,14 +451,14 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
                 Path(tmp) / "fragments" / "test-sources.adoc"
             ).read_text(encoding="utf-8")
             self.assertIn(
-                "[[src-testsduplicate-namers-test_same_name-6]]", appendix
+                "[[src-tests-duplicate_name.rs-test_same_name-6]]", appendix
             )
             self.assertIn("/* first */", appendix)
             self.assertNotIn("/* second */", appendix)
 
 ----
 
-[[src-teststest-integrationpy-test_embed_source_appendix_include_inserted_after_existing-526]]
+[[src-tests-test_integration.py-test_embed_source_appendix_include_inserted_after_existing-526]]
 [source,python]
 ----
     # @feature Run the generator
@@ -485,7 +485,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-teststest-integrationpy-test_output_dir_defaults_to_docs_and_template_output_removed-548]]
+[[src-tests-test_integration.py-test_output_dir_defaults_to_docs_and_template_output_removed-548]]
 [source,python]
 ----
     # @feature Run the generator
@@ -526,7 +526,7 @@ if __name__ == "__main__":
 
 link:https://github.com/Musholic/tests2features/blob/master/tests/test_parsing.py[tests/test_parsing.py]
 
-[[src-teststest-parsingpy-test_continuation_and_generic_tags-28]]
+[[src-tests-test_parsing.py-test_continuation_and_generic_tags-28]]
 [source,python]
 ----
     # @subcategory Rust
@@ -558,7 +558,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_parsing.p
 
 ----
 
-[[src-teststest-parsingpy-test_prose_without_tag_ignored_and_last_tag_wins-46]]
+[[src-tests-test_parsing.py-test_prose_without_tag_ignored_and_last_tag_wins-46]]
 [source,python]
 ----
     # @subcategory Rust
@@ -573,7 +573,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_parsing.p
 
 ----
 
-[[src-teststest-parsingpy-test_block_only_attaches_immediately_above_test-56]]
+[[src-tests-test_parsing.py-test_block_only_attaches_immediately_above_test-56]]
 [source,python]
 ----
     # @subcategory Rust
@@ -601,7 +601,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_parsing.p
 
 ----
 
-[[src-teststest-parsingpy-test_fn_variants_and_skipped_lines-79]]
+[[src-tests-test_parsing.py-test_fn_variants_and_skipped_lines-79]]
 [source,python]
 ----
     # @subcategory Rust
@@ -632,7 +632,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_parsing.p
 
 ----
 
-[[src-teststest-parsingpy-test_test_without_parseable_fn_errors_at_test_line_and_adds_no_test-105]]
+[[src-tests-test_parsing.py-test_test_without_parseable_fn_errors_at_test_line_and_adds_no_test-105]]
 [source,python]
 ----
     # @subcategory Rust
@@ -654,7 +654,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_parsing.p
 
 ----
 
-[[src-teststest-parsingpy-test_header_after_first_test_is_ignored-122]]
+[[src-tests-test_parsing.py-test_header_after_first_test_is_ignored-122]]
 [source,python]
 ----
     # @subcategory Rust
@@ -676,7 +676,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_parsing.p
 
 ----
 
-[[src-teststest-parsingpy-test_prose_only_run_above_non_test_is_not_orphan-139]]
+[[src-tests-test_parsing.py-test_prose_only_run_above_non_test_is_not_orphan-139]]
 [source,python]
 ----
     # @subcategory Rust
@@ -698,7 +698,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_parsing.p
 class TestPythonParsing(unittest.TestCase):
 ----
 
-[[src-teststest-parsingpy-test_python_header_and_module_level_test-164]]
+[[src-tests-test_parsing.py-test_python_header_and_module_level_test-164]]
 [source,python]
 ----
     # @subcategory Python
@@ -736,7 +736,7 @@ class TestPythonParsing(unittest.TestCase):
 
 ----
 
-[[src-teststest-parsingpy-test_python_block_above_indented_test_in_class-189]]
+[[src-tests-test_parsing.py-test_python_block_above_indented_test_in_class-189]]
 [source,python]
 ----
     # @subcategory Python
@@ -762,7 +762,7 @@ class TestPythonParsing(unittest.TestCase):
 
 ----
 
-[[src-teststest-parsingpy-test_python_decorator_and_blank_lines_skipped-210]]
+[[src-tests-test_parsing.py-test_python_decorator_and_blank_lines_skipped-210]]
 [source,python]
 ----
     # @subcategory Python
@@ -787,7 +787,7 @@ class TestPythonParsing(unittest.TestCase):
 
 ----
 
-[[src-teststest-parsingpy-test_python_continuation_lines-230]]
+[[src-tests-test_parsing.py-test_python_continuation_lines-230]]
 [source,python]
 ----
     # @subcategory Python
@@ -809,7 +809,7 @@ class TestPythonParsing(unittest.TestCase):
 
 ----
 
-[[src-teststest-parsingpy-test_python_header_after_imports-247]]
+[[src-tests-test_parsing.py-test_python_header_after_imports-247]]
 [source,python]
 ----
     # @subcategory Python
@@ -831,7 +831,7 @@ class TestPythonParsing(unittest.TestCase):
 
 ----
 
-[[src-teststest-parsingpy-test_python_block_not_directly_above_test_errors-264]]
+[[src-tests-test_parsing.py-test_python_block_not_directly_above_test_errors-264]]
 [source,python]
 ----
     # @subcategory Python
@@ -855,7 +855,7 @@ class TestPythonParsing(unittest.TestCase):
 
 ----
 
-[[src-teststest-parsingpy-test_python_test_without_parseable_definition_errors-283]]
+[[src-tests-test_parsing.py-test_python_test_without_parseable_definition_errors-283]]
 [source,python]
 ----
     # @subcategory Python
@@ -880,7 +880,7 @@ class TestPythonParsing(unittest.TestCase):
 
 link:https://github.com/Musholic/tests2features/blob/master/tests/test_validation.py[tests/test_validation.py]
 
-[[src-teststest-validationpy-test_missing_category_at_block_line-27]]
+[[src-tests-test_validation.py-test_missing_category_at_block_line-27]]
 [source,python]
 ----
     # @case A feature without a category fails at the block that declared it
@@ -897,7 +897,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_validatio
 
 ----
 
-[[src-teststest-validationpy-test_missing_description_at_first_backing_block-39]]
+[[src-tests-test_validation.py-test_missing_description_at_first_backing_block-39]]
 [source,python]
 ----
     # @case A feature without a description fails at its first backing test
@@ -915,7 +915,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_validatio
 
 ----
 
-[[src-teststest-validationpy-test_header_description_counts_for_backing_test-52]]
+[[src-tests-test_validation.py-test_header_description_counts_for_backing_test-52]]
 [source,python]
 ----
     # @case A description from the file header counts for the tests below it
@@ -929,7 +929,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_validatio
 
 ----
 
-[[src-teststest-validationpy-test_dangling_category-61]]
+[[src-tests-test_validation.py-test_dangling_category-61]]
 [source,python]
 ----
     # @case A `@category` without a feature fails instead of floating unattached
@@ -945,7 +945,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_validatio
 
 ----
 
-[[src-teststest-validationpy-test_dangling_description-72]]
+[[src-tests-test_validation.py-test_dangling_description-72]]
 [source,python]
 ----
     # @case A `@description` without a feature fails instead of floating unattached
@@ -961,7 +961,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_validatio
 
 ----
 
-[[src-teststest-validationpy-test_header_feature_makes_own_category_and_description_non_dangling-83]]
+[[src-tests-test_validation.py-test_header_feature_makes_own_category_and_description_non_dangling-83]]
 [source,python]
 ----
     # @case A header that defines a feature makes its own `@category` and `@description` non-dangling
@@ -976,7 +976,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_validatio
 
 ----
 
-[[src-teststest-validationpy-test_dangling_case-93]]
+[[src-tests-test_validation.py-test_dangling_case-93]]
 [source,python]
 ----
     # @case A `@case` without a feature fails instead of vanishing silently
@@ -992,7 +992,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_validatio
 
 ----
 
-[[src-teststest-validationpy-test_conflicting_category_desc_at_later_sorted_block-104]]
+[[src-tests-test_validation.py-test_conflicting_category_desc_at_later_sorted_block-104]]
 [source,python]
 ----
     # @case Conflicting category descriptions fail at the later block, not the first
@@ -1014,7 +1014,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_validatio
 
 ----
 
-[[src-teststest-validationpy-test_category_desc_same_after_whitespace_normalisation-121]]
+[[src-tests-test_validation.py-test_category_desc_same_after_whitespace_normalisation-121]]
 [source,python]
 ----
     # @case Category descriptions equal after whitespace normalisation do not conflict
@@ -1032,7 +1032,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_validatio
 
 ----
 
-[[src-teststest-validationpy-test_header_feature_description_without_category_resolves_across_files-134]]
+[[src-tests-test_validation.py-test_header_feature_description_without_category_resolves_across_files-134]]
 [source,python]
 ----
     # @case A header feature description without a category still resolves across files
@@ -1048,7 +1048,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_validatio
 
 ----
 
-[[src-teststest-validationpy-test_conflicting_description_at_later_block-145]]
+[[src-tests-test_validation.py-test_conflicting_description_at_later_block-145]]
 [source,python]
 ----
     # @case Conflicting feature descriptions fail at the later block, not the first
@@ -1069,7 +1069,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_validatio
 
 ----
 
-[[src-teststest-validationpy-test_header_only_description_conflicts_with_tests_own_description-161]]
+[[src-tests-test_validation.py-test_header_only_description_conflicts_with_tests_own_description-161]]
 [source,python]
 ----
     # @case A header-only description conflicting with a test's own description fails
@@ -1087,7 +1087,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_validatio
 
 ----
 
-[[src-teststest-validationpy-test_header_only_category_desc_conflicts_with_tests_own_category_desc-174]]
+[[src-tests-test_validation.py-test_header_only_category_desc_conflicts_with_tests_own_category_desc-174]]
 [source,python]
 ----
     # @case A header-only category description conflicting with a test's own fails
@@ -1106,7 +1106,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_validatio
 
 ----
 
-[[src-teststest-validationpy-test_inheriting_header_description_is_not_a_second_occurrence-188]]
+[[src-tests-test_validation.py-test_inheriting_header_description_is_not_a_second_occurrence-188]]
 [source,python]
 ----
     # @case Inheriting a header description is not a second occurrence — it cannot conflict with itself
@@ -1121,7 +1121,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_validatio
 
 ----
 
-[[src-teststest-validationpy-test_header_only_description_waits_for_fully_resolved_test-198]]
+[[src-tests-test_validation.py-test_header_only_description_waits_for_fully_resolved_test-198]]
 [source,python]
 ----
     # @case Header-only descriptions wait for a fully resolved test before they can conflict

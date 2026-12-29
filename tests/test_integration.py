@@ -123,7 +123,7 @@ EMBED_APPENDIX_GOLDEN = """== Test sources
 
 link:https://example.com/repo/tests/fuse_integration.rs[tests/fuse_integration.rs]
 
-[[src-testsfuse-integrationrs-test_read-9]]
+[[src-tests-fuse_integration.rs-test_read-9]]
 [source,rust]
 ----
 /// @feature Read and write files through the FUSE mount
@@ -135,7 +135,7 @@ fn test_read() { /* ... */ }
 
 ----
 
-[[src-testsfuse-integrationrs-test_fuse_write-14]]
+[[src-tests-fuse_integration.rs-test_fuse_write-14]]
 [source,rust]
 ----
 /// @feature Read and write files through the FUSE mount
@@ -145,7 +145,7 @@ fn test_fuse_write() { /* ... */ }
 
 ----
 
-[[src-testsfuse-integrationrs-test_fuse_write_server1_then_read_server2-21]]
+[[src-tests-fuse_integration.rs-test_fuse_write_server1_then_read_server2-21]]
 [source,rust]
 ----
 /// @feature Cross-server file visibility and appending
@@ -157,7 +157,7 @@ fn test_fuse_write_server1_then_read_server2() { /* ... */ }
 
 ----
 
-[[src-testsfuse-integrationrs-test_fuse_write_server1_then_append_server2-26]]
+[[src-tests-fuse_integration.rs-test_fuse_write_server1_then_append_server2-26]]
 [source,rust]
 ----
 /// @feature Cross-server file visibility and appending
@@ -466,7 +466,7 @@ class TestIntegration(unittest.TestCase):
             ).read_text(encoding="utf-8")
             self.assertIn(
                 "* Read files through the FUSE mount."
-                "link:#src-testsfuse-integrationrs-test_read-9[🐛]",
+                "link:#src-tests-fuse_integration.rs-test_read-9[🐛]",
                 part,
             )
             self.assertNotIn("footnote:[", part)
@@ -516,7 +516,7 @@ class TestIntegration(unittest.TestCase):
                 Path(tmp) / "fragments" / "test-sources.adoc"
             ).read_text(encoding="utf-8")
             self.assertIn(
-                "[[src-testsduplicate-namers-test_same_name-6]]", appendix
+                "[[src-tests-duplicate_name.rs-test_same_name-6]]", appendix
             )
             self.assertIn("/* first */", appendix)
             self.assertNotIn("/* second */", appendix)
