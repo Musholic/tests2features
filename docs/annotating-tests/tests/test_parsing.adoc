@@ -4,13 +4,13 @@
 
 Rust tests are annotated with `//!` file headers and `///` blocks above `#[test]` functions. The tags are `@category`, `@category_desc`, `@subcategory`, `@feature`, `@description`, and `@case`. A file header sets the category, feature, and description defaults once — e.g. `//! @category Files` — and each test adds only its case, e.g. `/// @case Reads a file` directly above its `#[test]`. A block attaches only to the test immediately below it; header fields are inherited, and long text continues across consecutive comment lines.
 
-* Long annotation text continues across consecutive comment lines, joined with a single space.footnote:[`tests/test_parsing.py`: `test_continuation_and_generic_tags`]
-* Plain prose inside a block is ignored, and repeating a tag replaces the earlier value — the last tag wins.footnote:[`tests/test_parsing.py`: `test_prose_without_tag_ignored_and_last_tag_wins`]
-* A block attaches only to the test immediately below it; anything else is an error, not silently ignored.footnote:[`tests/test_parsing.py`: `test_block_only_attaches_immediately_above_test`]
-* Tests written as `fn`, `async fn`, `pub fn`, or `pub async fn`, including in `mod tests` and `impl`, are all recognised.footnote:[`tests/test_parsing.py`: `test_fn_variants_and_skipped_lines`]
-* A test whose `fn` cannot be parsed reports at the test's line and adds no test to the catalog.footnote:[`tests/test_parsing.py`: `test_test_without_parseable_fn_errors_at_test_line_and_adds_no_test`]
-* A header after the first test is not treated as a file header.footnote:[`tests/test_parsing.py`: `test_header_after_first_test_is_ignored`]
-* A comment run with no `@tag` above a non-test is harmless prose, not an orphan error.footnote:[`tests/test_parsing.py`: `test_prose_only_run_above_non_test_is_not_orphan`]
+* Long annotation text continues across consecutive comment lines, joined with a single space.footnote:[`tests/test_parsing.py`: link:#src-teststest-parsingpy-test_continuation_and_generic_tags-28[`test_continuation_and_generic_tags`]]
+* Plain prose inside a block is ignored, and repeating a tag replaces the earlier value — the last tag wins.footnote:[`tests/test_parsing.py`: link:#src-teststest-parsingpy-test_prose_without_tag_ignored_and_last_tag_wins-46[`test_prose_without_tag_ignored_and_last_tag_wins`]]
+* A block attaches only to the test immediately below it; anything else is an error, not silently ignored.footnote:[`tests/test_parsing.py`: link:#src-teststest-parsingpy-test_block_only_attaches_immediately_above_test-56[`test_block_only_attaches_immediately_above_test`]]
+* Tests written as `fn`, `async fn`, `pub fn`, or `pub async fn`, including in `mod tests` and `impl`, are all recognised.footnote:[`tests/test_parsing.py`: link:#src-teststest-parsingpy-test_fn_variants_and_skipped_lines-79[`test_fn_variants_and_skipped_lines`]]
+* A test whose `fn` cannot be parsed reports at the test's line and adds no test to the catalog.footnote:[`tests/test_parsing.py`: link:#src-teststest-parsingpy-test_test_without_parseable_fn_errors_at_test_line_and_adds_no_test-105[`test_test_without_parseable_fn_errors_at_test_line_and_adds_no_test`]]
+* A header after the first test is not treated as a file header.footnote:[`tests/test_parsing.py`: link:#src-teststest-parsingpy-test_header_after_first_test_is_ignored-122[`test_header_after_first_test_is_ignored`]]
+* A comment run with no `@tag` above a non-test is harmless prose, not an orphan error.footnote:[`tests/test_parsing.py`: link:#src-teststest-parsingpy-test_prose_only_run_above_non_test_is_not_orphan-139[`test_prose_only_run_above_non_test_is_not_orphan`]]
 
 === Python
 
@@ -18,10 +18,10 @@ Rust tests are annotated with `//!` file headers and `///` blocks above `#[test]
 
 Python tests use `#` comment blocks above `def test_` functions, at module level or inside classes. The tags are the same six — `@category`, `@category_desc`, `@subcategory`, `@feature`, `@description`, and `@case` — so a mixed Rust and Python tree needs no language flag. A leading `#` run acts as the file header (e.g. `# @category Files`), and a block directly above a test adds its case, e.g. `# @case Reads a file` above `def test_read():`. The same inheritance and continuation rules as Rust apply.
 
-* Module-level `def test_` functions are recognised, and a leading header run sets defaults for them.footnote:[`tests/test_parsing.py`: `test_python_header_and_module_level_test`]
-* `def test_` methods inside classes are recognised, not only top-level functions.footnote:[`tests/test_parsing.py`: `test_python_block_above_indented_test_in_class`]
-* Decorators and blank lines between a block and its `def` do not break attachment.footnote:[`tests/test_parsing.py`: `test_python_decorator_and_blank_lines_skipped`]
-* Python annotation text continues across consecutive `#` lines, joined with a single space.footnote:[`tests/test_parsing.py`: `test_python_continuation_lines`]
-* A header run after imports, separated from the tests, still acts as the file header.footnote:[`tests/test_parsing.py`: `test_python_header_after_imports`]
-* A Python block not directly above a test fails with a language-neutral message.footnote:[`tests/test_parsing.py`: `test_python_block_not_directly_above_test_errors`]
-* A `def test_` without a parseable signature fails at the `def` line, in language-neutral terms.footnote:[`tests/test_parsing.py`: `test_python_test_without_parseable_definition_errors`]
+* Module-level `def test_` functions are recognised, and a leading header run sets defaults for them.footnote:[`tests/test_parsing.py`: link:#src-teststest-parsingpy-test_python_header_and_module_level_test-164[`test_python_header_and_module_level_test`]]
+* `def test_` methods inside classes are recognised, not only top-level functions.footnote:[`tests/test_parsing.py`: link:#src-teststest-parsingpy-test_python_block_above_indented_test_in_class-189[`test_python_block_above_indented_test_in_class`]]
+* Decorators and blank lines between a block and its `def` do not break attachment.footnote:[`tests/test_parsing.py`: link:#src-teststest-parsingpy-test_python_decorator_and_blank_lines_skipped-210[`test_python_decorator_and_blank_lines_skipped`]]
+* Python annotation text continues across consecutive `#` lines, joined with a single space.footnote:[`tests/test_parsing.py`: link:#src-teststest-parsingpy-test_python_continuation_lines-230[`test_python_continuation_lines`]]
+* A header run after imports, separated from the tests, still acts as the file header.footnote:[`tests/test_parsing.py`: link:#src-teststest-parsingpy-test_python_header_after_imports-247[`test_python_header_after_imports`]]
+* A Python block not directly above a test fails with a language-neutral message.footnote:[`tests/test_parsing.py`: link:#src-teststest-parsingpy-test_python_block_not_directly_above_test_errors-264[`test_python_block_not_directly_above_test_errors`]]
+* A `def test_` without a parseable signature fails at the `def` line, in language-neutral terms.footnote:[`tests/test_parsing.py`: link:#src-teststest-parsingpy-test_python_test_without_parseable_definition_errors-283[`test_python_test_without_parseable_definition_errors`]]

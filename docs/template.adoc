@@ -17,3 +17,5 @@ include::annotating-tests/tests/test_parsing.adoc[]
 include::trusting-the-catalog/header.adoc[]
 
 include::trusting-the-catalog/tests/test_validation.adoc[]
+
+include::test-sources.adoc[]
