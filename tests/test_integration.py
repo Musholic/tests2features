@@ -117,6 +117,55 @@ include::server-lifecycle-and-configuration/header.adoc[]
 
 include::server-lifecycle-and-configuration/tests/server_shutdown.adoc[]
 """
+EMBED_APPENDIX_GOLDEN = """== Test sources
+
+=== tests/fuse_integration.rs
+
+link:https://example.com/repo/tests/fuse_integration.rs[tests/fuse_integration.rs]
+
+[[src-testsfuse-integrationrs-test_read-9]]
+[source,rust]
+----
+/// @feature Read and write files through the FUSE mount
+/// @description Clients can read existing files and write new data through
+///   the local FUSE mount point across both Btrfs and Zfs storage backends.
+/// @case Read files through the FUSE mount
+#[test]
+fn test_read() { /* ... */ }
+
+----
+
+[[src-testsfuse-integrationrs-test_fuse_write-14]]
+[source,rust]
+----
+/// @feature Read and write files through the FUSE mount
+/// @case Write a file through the FUSE mount
+#[test]
+fn test_fuse_write() { /* ... */ }
+
+----
+
+[[src-testsfuse-integrationrs-test_fuse_write_server1_then_read_server2-21]]
+[source,rust]
+----
+/// @feature Cross-server file visibility and appending
+/// @description Changes written through one server are immediately visible to
+///   other servers serving the same volume, allowing multi-node collaboration.
+/// @case A file written via server 1 is readable from server 2
+#[test]
+fn test_fuse_write_server1_then_read_server2() { /* ... */ }
+
+----
+
+[[src-testsfuse-integrationrs-test_fuse_write_server1_then_append_server2-26]]
+[source,rust]
+----
+/// @feature Cross-server file visibility and appending
+/// @case A file written via server 1 can be appended to from server 2
+#[test]
+fn test_fuse_write_server1_then_append_server2() { /* ... */ }
+----
+"""
 
 
 class TestIntegration(unittest.TestCase):
@@ -401,6 +450,93 @@ class TestIntegration(unittest.TestCase):
                 (Path(tmp) / "fragments" / "template.adoc").read_bytes(),
                 ZERO_FEATURE_TEMPLATE_GOLDEN.encode("utf-8"),
             )
+
+    # @feature Run the generator
+    # @case `--embed-source` makes footnotes anchor links instead of base-url links
+    def test_embed_source_footnotes_use_anchor_links(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._run(
+                tmp, {"fuse_integration.rs": FUSE_FIXTURE},
+                extra=["--embed-source", "--base-url", "https://example.com/repo"],
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            part = (
+                Path(tmp) / "fragments" / "fuse-filesystem" / "tests"
+                / "fuse_integration.adoc"
+            ).read_text(encoding="utf-8")
+            self.assertIn(
+                "link:#src-testsfuse-integrationrs-test_read-9[`test_read`]", part
+            )
+            self.assertNotIn("link:https://example.com/repo", part)
+
+    # @feature Run the generator
+    # @case `--embed-source` writes a test sources appendix and appends its include last
+    def test_embed_source_appendix_fragment_and_template_include(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._run(
+                tmp, {"fuse_integration.rs": FUSE_FIXTURE},
+                extra=["--embed-source", "--base-url", "https://example.com/repo"],
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(
+                (Path(tmp) / "fragments" / "test-sources.adoc").read_bytes(),
+                EMBED_APPENDIX_GOLDEN.encode("utf-8"),
+            )
+            self.assertEqual(
+                (Path(tmp) / "fragments" / "template.adoc").read_bytes(),
+                ("= Feature catalog\n:toc:\n\n"
+                 "// The generator updates this file in place, adding missing\n"
+                 "// includes; your reordering is preserved.\n\n"
+                 "include::fuse-filesystem/header.adoc[]\n\n"
+                 "include::fuse-filesystem/tests/fuse_integration.adoc[]\n\n"
+                 "include::test-sources.adoc[]\n").encode("utf-8"),
+            )
+
+    # @feature Run the generator
+    # @case Duplicate test names in one file keep distinct ranges and anchors
+    def test_embed_source_duplicate_names_keep_distinct_ranges(self):
+        fixture = (
+            "//! @category Duplicate backings\n"
+            "//! @feature A feature backed by the same test name twice\n"
+            "//! @description A desc.\n"
+            "/// @case First\n#[test]\nfn test_same_name() { /* first */ }\n\n"
+            "/// @case Second\n#[test]\nfn test_same_name() { /* second */ }\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._run(
+                tmp, {"duplicate_name.rs": fixture}, extra=["--embed-source"]
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            appendix = (
+                Path(tmp) / "fragments" / "test-sources.adoc"
+            ).read_text(encoding="utf-8")
+            self.assertIn(
+                "[[src-testsduplicate-namers-test_same_name-6]]", appendix
+            )
+            self.assertIn("/* first */", appendix)
+            self.assertNotIn("/* second */", appendix)
+
+    # @feature Run the generator
+    # @case The appendix include is inserted after existing includes in an in-place template
+    def test_embed_source_appendix_include_inserted_after_existing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "catalog.adoc").write_text(
+                "= Feature catalog\n\n"
+                "include::fragments/fuse-filesystem/header.adoc[]\n",
+                encoding="utf-8",
+            )
+            result = self._run(
+                tmp, {"fuse_integration.rs": FUSE_FIXTURE},
+                extra=["--embed-source", "--template", "catalog.adoc"],
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            includes = [
+                line[len("include::"):-2]
+                for line in (Path(tmp) / "catalog.adoc")
+                .read_text(encoding="utf-8").splitlines()
+                if line.startswith("include::")
+            ]
+            self.assertEqual(includes[-1], "fragments/test-sources.adoc")
 
     # @feature Run the generator
     # @case `--output-dir` defaults to docs, and the removed --template-output flag is rejected

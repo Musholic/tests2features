@@ -4,10 +4,49 @@ import argparse
 import os
 import sys
 
-from . import discovery, parsing, rendering, resolution, template, validation
+from . import appendix, discovery, parsing, rendering, resolution, template, validation
 
 
-def _fragments(category_order, category_descs, parts, base_url):
+def _appendix_fragment(parts, parsed_files, sources, base_url):
+    """Appendix fragment content, or None when no file has backing tests.
+
+    One entry per source file with backing tests: the file's GitHub link,
+    then one anchored listing per backing test over its detected-test range.
+    """
+    parsed_by_path = {rel: parsed for rel, parsed in parsed_files}
+    backings_by_file = {}
+    for part in parts:
+        backings = backings_by_file.setdefault(part.path, [])
+        seen = set()
+        for feature in part.features:
+            for group in list(feature.cases.values()) + [feature.un_cased]:
+                for backing in group:
+                    if backing.name not in seen:
+                        seen.add(backing.name)
+                        backings.append(backing)
+    files = []
+    for path in sorted(backings_by_file):
+        lines = sources[path].splitlines()
+        ranges = {
+            test.fn_line: (start, end)
+            for test, start, end in appendix.test_ranges(lines, parsed_by_path[path])
+        }
+        listings = []
+        for backing in sorted(backings_by_file[path], key=lambda b: b.fn_line):
+            start, end = ranges[backing.fn_line]
+            language = "python" if discovery.is_python(path) else "rust"
+            listings.append((
+                appendix.anchor_for(path, backing.name, backing.fn_line),
+                language,
+                "\n".join(lines[start - 1:end]),
+            ))
+        files.append((path, listings))
+    if not files:
+        return None
+    return appendix.render_appendix(files, base_url)
+
+
+def _fragments(category_order, category_descs, parts, base_url, embed=False):
     """(output-relative fragment path, content, category) per header and part.
 
     Ordered by category (first-seen discovery order), header before its
@@ -32,7 +71,7 @@ def _fragments(category_order, category_descs, parts, base_url):
                     break
             fragments.append((
                 "%s/%s.adoc" % (slug, stem),
-                rendering.render_part(part, base_url=base_url),
+                rendering.render_part(part, base_url=base_url, embed=embed),
                 part.category,
             ))
     return fragments
@@ -46,13 +85,21 @@ def main(argv=None):
     )
     parser.add_argument("--base-url", default=None, help="repository base URL")
     parser.add_argument(
+        "--embed-source",
+        action="store_true",
+        help="embed test sources in an appendix and anchor-link footnotes",
+    )
+    parser.add_argument(
         "--template",
         default=None,
         help="template to update in place (default: {output-dir}/template.adoc)",
     )
     args = parser.parse_args(argv)
+    if args.base_url:
+        args.base_url = args.base_url.rstrip("/")
 
     parsed_files = []
+    sources = {}
     for path in discovery.discover(args.inputs):
         with open(path, encoding="utf-8") as handle:
             text = handle.read()
@@ -61,7 +108,9 @@ def main(argv=None):
             if discovery.is_python(path)
             else parsing.parse_text(text)
         )
-        parsed_files.append((discovery.relative_posix(path), parsed))
+        rel_path = discovery.relative_posix(path)
+        parsed_files.append((rel_path, parsed))
+        sources[rel_path] = text
 
     errors = []
     for rel_path, parsed in parsed_files:
@@ -75,7 +124,13 @@ def main(argv=None):
         return 1
 
     category_order, category_descs, parts = resolution.resolve_files(parsed_files)
-    fragments = _fragments(category_order, category_descs, parts, args.base_url)
+    fragments = _fragments(
+        category_order, category_descs, parts, args.base_url, args.embed_source
+    )
+    if args.embed_source:
+        appendix_content = _appendix_fragment(parts, parsed_files, sources, args.base_url)
+        if appendix_content is not None:
+            fragments.append(("test-sources.adoc", appendix_content, None))
 
     template_path = args.template or os.path.join(args.output_dir, "template.adoc")
     include_paths = template.relative_include_paths(
