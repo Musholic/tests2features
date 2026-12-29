@@ -2,7 +2,7 @@ name: Publish catalog
 
 on:
   push:
-    branches: [main]
+    branches: [master]
 
 permissions:
   contents: read
@@ -21,9 +21,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
       - name: Render with asciidoctor
         run: |
-          gem install asciidoctor
+          gem install asciidoctor --no-document
           asciidoctor -D _site -o index.html docs/template.adoc
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
