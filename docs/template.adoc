@@ -20,3 +20,5 @@ include::generated/trusting-the-catalog/header.adoc[]
 include::generated/trusting-the-catalog/tests/test_validation.adoc[]
 
 include::generated/test-sources.adoc[]
+
+include::revision.adoc[]

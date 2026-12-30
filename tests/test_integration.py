@@ -549,6 +549,35 @@ class TestIntegration(unittest.TestCase):
             self.assertEqual(includes[-1], "fragments/generated/test-sources.adoc")
 
     # @topic Run the generator
+    # @case The revision stamp fragment carries the git describe output on its Revision line
+    def test_revision_stamp_fragment(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run(["git", "init", "-q"], cwd=tmp, check=True)
+            fixture_dir = Path(tmp) / "tests"
+            fixture_dir.mkdir()
+            (fixture_dir / "fuse_integration.rs").write_text(
+                FUSE_FIXTURE, encoding="utf-8"
+            )
+            subprocess.run(["git", "add", "-A"], cwd=tmp, check=True)
+            subprocess.run(
+                ["git", "-c", "user.email=catalog@example.com",
+                 "-c", "user.name=Catalog", "commit", "-qm", "stamp"],
+                cwd=tmp, check=True,
+            )
+            subprocess.run(["git", "tag", "v1"], cwd=tmp, check=True)
+            describe = subprocess.run(
+                ["git", "describe", "--tags", "--always"],
+                cwd=tmp, capture_output=True, text=True, check=True,
+            ).stdout.strip()
+            result = self._run(tmp, {"fuse_integration.rs": FUSE_FIXTURE})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            stamp = (Path(tmp) / "fragments" / "revision.adoc").read_text(
+                encoding="utf-8"
+            )
+            self.assertTrue(stamp.startswith("Revision:"), stamp)
+            self.assertEqual(stamp, "Revision: %s\n" % describe)
+
+    # @topic Run the generator
     # @case A rerun deletes the generated directory's contents before writing, so stale fragments do not survive
     def test_rerun_clears_generated_directory(self):
         with tempfile.TemporaryDirectory() as tmp:

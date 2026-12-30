@@ -481,6 +481,39 @@ def test_embed_source_appendix_include_inserted_after_existing(self):
 [source,python]
 ----
 # @topic Run the generator
+# @case The revision stamp fragment carries the git describe output on its Revision line
+def test_revision_stamp_fragment(self):
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(["git", "init", "-q"], cwd=tmp, check=True)
+        fixture_dir = Path(tmp) / "tests"
+        fixture_dir.mkdir()
+        (fixture_dir / "fuse_integration.rs").write_text(
+            FUSE_FIXTURE, encoding="utf-8"
+        )
+        subprocess.run(["git", "add", "-A"], cwd=tmp, check=True)
+        subprocess.run(
+            ["git", "-c", "user.email=catalog@example.com",
+             "-c", "user.name=Catalog", "commit", "-qm", "stamp"],
+            cwd=tmp, check=True,
+        )
+        subprocess.run(["git", "tag", "v1"], cwd=tmp, check=True)
+        describe = subprocess.run(
+            ["git", "describe", "--tags", "--always"],
+            cwd=tmp, capture_output=True, text=True, check=True,
+        ).stdout.strip()
+        result = self._run(tmp, {"fuse_integration.rs": FUSE_FIXTURE})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        stamp = (Path(tmp) / "fragments" / "revision.adoc").read_text(
+            encoding="utf-8"
+        )
+        self.assertTrue(stamp.startswith("Revision:"), stamp)
+        self.assertEqual(stamp, "Revision: %s\n" % describe)
+----
+
+[[src-tests-test_integration.py-580]]
+[source,python]
+----
+# @topic Run the generator
 # @case A rerun deletes the generated directory's contents before writing, so stale fragments do not survive
 def test_rerun_clears_generated_directory(self):
     with tempfile.TemporaryDirectory() as tmp:
@@ -501,7 +534,7 @@ def test_rerun_clears_generated_directory(self):
         )
 ----
 
-[[src-tests-test_integration.py-571]]
+[[src-tests-test_integration.py-600]]
 [source,python]
 ----
     # @topic Run the generator
@@ -542,7 +575,7 @@ if __name__ == "__main__":
 
 link:https://github.com/Musholic/tests2features/blob/master/tests/test_parsing.py[tests/test_parsing.py]
 
-[[src-tests-test_parsing.py-16]]
+[[src-tests-test_parsing.py-17]]
 [source,python]
 ----
 # @topic Annotate Rust tests
@@ -554,7 +587,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_parsing.p
 #   a repeated `@topic` title reuses the file's existing topic.
 # @case Long annotation text continues across consecutive comment lines, joined with a single space
 def test_continuation_and_generic_tags(self):
-    parsed = parse_text(
+    parsed = rust.parse(
         "//! @topic  Cat\n"
         "//!   extra words\n"
         "//! @desc Desc\n"
@@ -568,7 +601,7 @@ def test_continuation_and_generic_tags(self):
     self.assertEqual(header.line, 1)
 ----
 
-[[src-tests-test_parsing.py-38]]
+[[src-tests-test_parsing.py-39]]
 [source,python]
 ----
 # @topic Annotate Rust tests
@@ -581,13 +614,13 @@ def test_prose_without_tag_ignored_and_last_tag_wins(self):
     self.assertEqual(block, {"topic": "Second"})
 ----
 
-[[src-tests-test_parsing.py-47]]
+[[src-tests-test_parsing.py-48]]
 [source,python]
 ----
 # @topic Annotate Rust tests
 # @case Blocks are recorded in line order, each with the start line of its comment run
 def test_blocks_recorded_in_line_order_with_block_line(self):
-    parsed = parse_text(
+    parsed = rust.parse(
         "/// @case A\n"
         "fn a() {}\n"
         "\n"
@@ -601,13 +634,13 @@ def test_blocks_recorded_in_line_order_with_block_line(self):
     )
 ----
 
-[[src-tests-test_parsing.py-63]]
+[[src-tests-test_parsing.py-64]]
 [source,python]
 ----
 # @topic Annotate Rust tests
 # @case A `///` run with no `@tag` is ignored, not recorded as a test
 def test_tagless_run_ignored(self):
-    parsed = parse_text(
+    parsed = rust.parse(
         "/// just prose\n"
         "fn helper() {}\n"
         "/// @case A\n"
@@ -619,13 +652,13 @@ def test_tagless_run_ignored(self):
     )
 ----
 
-[[src-tests-test_parsing.py-77]]
+[[src-tests-test_parsing.py-78]]
 [source,python]
 ----
     # @topic Annotate Rust tests
     # @case The first `//!` run is the file header; later `//!` runs are ignored
     def test_first_bang_run_is_header_later_runs_ignored(self):
-        parsed = parse_text(
+        parsed = rust.parse(
             "//! @topic A\n"
             "/// @case B\n"
             "//! @topic Late\n"
@@ -642,7 +675,7 @@ def test_tagless_run_ignored(self):
 class TestPythonParsing(unittest.TestCase):
 ----
 
-[[src-tests-test_parsing.py-95]]
+[[src-tests-test_parsing.py-96]]
 [source,python]
 ----
 # @topic Annotate Python tests
@@ -654,7 +687,7 @@ class TestPythonParsing(unittest.TestCase):
 #   The same continuation rules as Rust apply.
 # @case The first `#` run is the file header and later blocks become tests, in line order
 def test_python_header_and_module_level_test(self):
-    parsed = parse_python_text(
+    parsed = python.parse(
         "# @topic Parsing\n"
         "# @desc Annotation parsing for the catalog generator.\n"
         "\n"
@@ -675,13 +708,13 @@ def test_python_header_and_module_level_test(self):
     )
 ----
 
-[[src-tests-test_parsing.py-124]]
+[[src-tests-test_parsing.py-125]]
 [source,python]
 ----
 # @topic Annotate Python tests
 # @case `#` blocks inside classes are recognised, not only at module level
 def test_python_block_inside_class(self):
-    parsed = parse_python_text(
+    parsed = python.parse(
         "# @topic Suite\n"
         "def test_a():\n"
         "    pass\n"
@@ -699,13 +732,13 @@ def test_python_block_inside_class(self):
     )
 ----
 
-[[src-tests-test_parsing.py-144]]
+[[src-tests-test_parsing.py-145]]
 [source,python]
 ----
 # @topic Annotate Python tests
 # @case Python annotation text continues across consecutive `#` lines, joined with a single space
 def test_python_continuation_lines(self):
-    parsed = parse_python_text(
+    parsed = python.parse(
         "# @topic Cat\n"
         "#   extra words\n"
         "\n"
@@ -719,13 +752,13 @@ def test_python_continuation_lines(self):
     self.assertEqual(parsed.tests[0].annotations, {"case": "One two"})
 ----
 
-[[src-tests-test_parsing.py-160]]
+[[src-tests-test_parsing.py-161]]
 [source,python]
 ----
 # @topic Annotate Python tests
 # @case A header run after imports, separated from the tests, still acts as the file header
 def test_python_header_after_imports(self):
-    parsed = parse_python_text(
+    parsed = python.parse(
         "# @topic Parsing\n"
         "# @desc Annotation parsing.\n"
         "\n"
@@ -738,13 +771,13 @@ def test_python_header_after_imports(self):
     self.assertEqual(parsed.tests, [])
 ----
 
-[[src-tests-test_parsing.py-175]]
+[[src-tests-test_parsing.py-176]]
 [source,python]
 ----
     # @topic Annotate Python tests
     # @case A `#` run with no `@tag` is ignored, not recorded as a test
     def test_python_tagless_run_ignored(self):
-        parsed = parse_python_text(
+        parsed = python.parse(
             "# just prose\n"
             "def helper():\n"
             "    pass\n"

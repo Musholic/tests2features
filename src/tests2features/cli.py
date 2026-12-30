@@ -3,6 +3,7 @@
 import argparse
 import os
 import shutil
+import subprocess
 import sys
 
 from . import (
@@ -49,6 +50,24 @@ def _appendix_fragment(parts, parsed_files, sources, base_url):
     if not files:
         return None
     return appendix.render_appendix(files, base_url)
+
+
+def _revision():
+    """``git describe --tags --always`` output, or None when git cannot describe.
+
+    Stable per commit, so regenerating at the same commit reproduces the
+    stamp byte-for-byte.
+    """
+    try:
+        result = subprocess.run(
+            ["git", "describe", "--tags", "--always"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return result.stdout.strip()
 
 
 def _fragments(topic_order, topic_descs, parts, base_url, embed=False):
@@ -128,6 +147,9 @@ def main(argv=None):
         appendix_content = _appendix_fragment(parts, parsed_files, sources, args.base_url)
         if appendix_content is not None:
             fragments.append(("generated/test-sources.adoc", appendix_content, None))
+    revision = _revision()
+    if revision is not None:
+        fragments.append(("revision.adoc", "Revision: %s\n" % revision, None))
 
     template_path = args.template or os.path.join(args.output_dir, "template.adoc")
     include_paths = template.relative_include_paths(

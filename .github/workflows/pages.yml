@@ -18,9 +18,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.3"
+      - name: Generate catalog fragments
+        run: |
+          python3 tests2features tests \
+            --embed-source \
+            --base-url https://github.com/Musholic/tests2features/blob/master
       - name: Render with asciidoctor
         run: |
           gem install asciidoctor --no-document

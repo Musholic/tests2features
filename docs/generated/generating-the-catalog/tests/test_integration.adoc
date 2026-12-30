@@ -19,5 +19,6 @@ A single `tests2features` invocation with positional inputs and `--output-dir` w
 * `--embed-source` writes a test sources appendix and appends its include last.link:#src-tests-test_integration.py-479[✓]
 * Duplicate test names in one file keep distinct ranges and anchors for both backings.link:#src-tests-test_integration.py-502[✓]
 * The appendix include is inserted after existing includes in an in-place template.link:#src-tests-test_integration.py-529[✓]
-* A rerun deletes the generated directory's contents before writing, so stale fragments do not survive.link:#src-tests-test_integration.py-551[✓]
-* `--output-dir` defaults to docs, and the removed --template-output flag is rejected.link:#src-tests-test_integration.py-571[✓]
+* The revision stamp fragment carries the git describe output on its Revision line.link:#src-tests-test_integration.py-551[✓]
+* A rerun deletes the generated directory's contents before writing, so stale fragments do not survive.link:#src-tests-test_integration.py-580[✓]
+* `--output-dir` defaults to docs, and the removed --template-output flag is rejected.link:#src-tests-test_integration.py-600[✓]
