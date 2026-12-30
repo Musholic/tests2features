@@ -18,26 +18,22 @@ def _appendix_fragment(parts, parsed_files, sources, base_url):
     backings_by_file = {}
     for part in parts:
         backings = backings_by_file.setdefault(part.path, [])
-        seen = set()
         for topic in part.topics:
             for group in list(topic.cases.values()) + [topic.un_cased]:
-                for backing in group:
-                    if backing.name not in seen:
-                        seen.add(backing.name)
-                        backings.append(backing)
+                backings.extend(group)
     files = []
     for path in sorted(backings_by_file):
         lines = sources[path].splitlines()
         ranges = {
-            test.fn_line: (start, end)
+            test.block_line: (start, end)
             for test, start, end in appendix.test_ranges(lines, parsed_by_path[path])
         }
         listings = []
-        for backing in sorted(backings_by_file[path], key=lambda b: b.fn_line):
-            start, end = ranges[backing.fn_line]
+        for backing in sorted(backings_by_file[path], key=lambda b: b.line):
+            start, end = ranges[backing.line]
             language = "python" if discovery.is_python(path) else "rust"
             listings.append((
-                appendix.anchor_for(path, backing.name, backing.fn_line),
+                appendix.anchor_for(path, backing.line),
                 language,
                 "\n".join(lines[start - 1:end]),
             ))
@@ -113,12 +109,7 @@ def main(argv=None):
         parsed_files.append((rel_path, parsed))
         sources[rel_path] = text
 
-    errors = []
-    for rel_path, parsed in parsed_files:
-        errors.extend(
-            (rel_path, error.line, error.message) for error in parsed.errors
-        )
-    errors.extend(validation.validate_files(parsed_files))
+    errors = validation.validate_files(parsed_files)
     if errors:
         for path, line, message in sorted(errors, key=lambda e: (e[0], e[1])):
             print("%s:%s: %s" % (path, line, message), file=sys.stderr)

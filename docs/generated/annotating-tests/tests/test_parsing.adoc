@@ -1,23 +1,19 @@
 === Annotate Rust tests
 
-Rust tests are annotated with `//!` file headers and `///` blocks above `#[test]` functions. The tags are `@topic`, `@desc`, and `@case`. A file header can open the topic chain once — e.g. `//! @topic Files` — and each test adds only its case, e.g. `/// @case Reads a file` directly above its `#[test]`. A block attaches only to the test immediately below it, long text continues across consecutive comment lines, and a repeated `@topic` title reuses the file's existing topic.
+Rust tests are annotated with `//!` file headers and `///` blocks. The tags are `@topic`, `@desc`, and `@case`. The first `//!` run opens the topic chain once — e.g. `//! @topic Files` — and each later `///` block adds to it, e.g. `/// @case Reads a file`. Long text continues across consecutive comment lines, and a repeated `@topic` title reuses the file's existing topic.
 
-* Long annotation text continues across consecutive comment lines, joined with a single space.link:#src-tests-test_parsing.py-test_continuation_and_generic_tags-26[✓]
-* Plain prose inside a block is ignored, and repeating a tag replaces the earlier value — the last tag wins.link:#src-tests-test_parsing.py-test_prose_without_tag_ignored_and_last_tag_wins-43[✓]
-* A block attaches only to the test immediately below it; anything else is an error, not silently ignored.link:#src-tests-test_parsing.py-test_block_only_attaches_immediately_above_test-52[✓]
-* Tests written as `fn`, `async fn`, `pub fn`, or `pub async fn`, including in `mod tests` and `impl`, are all recognised.link:#src-tests-test_parsing.py-test_fn_variants_and_skipped_lines-74[✓]
-* A test whose `fn` cannot be parsed reports at the test's line and adds no test to the catalog.link:#src-tests-test_parsing.py-test_test_without_parseable_fn_errors_at_test_line_and_adds_no_test-99[✓]
-* A header after the first test is not treated as a file header.link:#src-tests-test_parsing.py-test_header_after_first_test_is_ignored-115[✓]
-* A comment run with no `@tag` above a non-test is harmless prose, not an orphan error.link:#src-tests-test_parsing.py-test_prose_only_run_above_non_test_is_not_orphan-131[✓]
+* Long annotation text continues across consecutive comment lines, joined with a single space.link:#src-tests-test_parsing.py-16[✓]
+* Plain prose inside a block is ignored, and repeating a tag replaces the earlier value — the last tag wins.link:#src-tests-test_parsing.py-38[✓]
+* Blocks are recorded in line order, each with the start line of its comment run.link:#src-tests-test_parsing.py-47[✓]
+* A `///` run with no `@tag` is ignored, not recorded as a test.link:#src-tests-test_parsing.py-63[✓]
+* The first `//!` run is the file header; later `//!` runs are ignored.link:#src-tests-test_parsing.py-77[✓]
 
 ==== Annotate Python tests
 
-Python tests use `#` comment blocks above `def test_` functions, at module level or inside classes. The tags are the same three — `@topic`, `@desc`, and `@case` — so a mixed Rust and Python tree needs no language flag. A leading `#` run acts as the file header (e.g. `# @topic Files`), and a block directly above a test adds its case, e.g. `# @case Reads a file` above `def test_read():`. The same continuation rules as Rust apply.
+Python tests use `#` comment blocks, at module level or inside classes. The tags are the same three — `@topic`, `@desc`, and `@case` — so a mixed Rust and Python tree needs no language flag. The first `#` run acts as the file header (e.g. `# @topic Files`), and each later `#` block adds to the chain. The same continuation rules as Rust apply.
 
-* Module-level `def test_` functions are recognised, and a leading header run sets defaults for them.link:#src-tests-test_parsing.py-test_python_header_and_module_level_test-154[✓]
-* `def test_` methods inside classes are recognised, not only top-level functions.link:#src-tests-test_parsing.py-test_python_block_above_indented_test_in_class-178[✓]
-* Decorators and blank lines between a block and its `def` do not break attachment.link:#src-tests-test_parsing.py-test_python_decorator_and_blank_lines_skipped-198[✓]
-* Python annotation text continues across consecutive `#` lines, joined with a single space.link:#src-tests-test_parsing.py-test_python_continuation_lines-217[✓]
-* A header run after imports, separated from the tests, still acts as the file header.link:#src-tests-test_parsing.py-test_python_header_after_imports-233[✓]
-* A Python block not directly above a test fails with a language-neutral message.link:#src-tests-test_parsing.py-test_python_block_not_directly_above_test_errors-249[✓]
-* A `def test_` without a parseable signature fails at the `def` line, in language-neutral terms.link:#src-tests-test_parsing.py-test_python_test_without_parseable_definition_errors-267[✓]
+* The first `#` run is the file header and later blocks become tests, in line order.link:#src-tests-test_parsing.py-95[✓]
+* `#` blocks inside classes are recognised, not only at module level.link:#src-tests-test_parsing.py-124[✓]
+* Python annotation text continues across consecutive `#` lines, joined with a single space.link:#src-tests-test_parsing.py-144[✓]
+* A header run after imports, separated from the tests, still acts as the file header.link:#src-tests-test_parsing.py-160[✓]
+* A `#` run with no `@tag` is ignored, not recorded as a test.link:#src-tests-test_parsing.py-175[✓]

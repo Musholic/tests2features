@@ -18,8 +18,7 @@ from .parsing import _sorted_tests, normalize
 @dataclass
 class BackingTest:
     path: str  # POSIX, relative to cwd
-    name: str
-    fn_line: int
+    line: int  # 1-based start line of the backing's annotation block
 
 
 @dataclass
@@ -98,7 +97,6 @@ def resolve_file(rel_path, parsed):
     state = {"chain": chain, "by_title": by_title, "intro": None,
              "top_descs": {}, "errors": []}
     part = None
-    seen_test_names = set()
 
     if parsed.header:
         state["line"] = parsed.header.line
@@ -106,18 +104,13 @@ def resolve_file(rel_path, parsed):
             _apply_block(parsed.header.annotations, state)
         )
     for test in _sorted_tests(parsed):
-        if test.name in seen_test_names:
-            continue  # duplicate backing tests deduplicate within the file
-        seen_test_names.add(test.name)
         if not (test.annotations.get("topic") or test.annotations.get("desc")
                 or test.annotations.get("case")):
             continue
         if part is None and chain:
             part = Part(topic=chain[0].title, path=rel_path, topics=chain)
         state["line"] = test.block_line
-        state["backing"] = BackingTest(
-            path=rel_path, name=test.name, fn_line=test.fn_line
-        )
+        state["backing"] = BackingTest(path=rel_path, line=test.block_line)
         state["errors"].extend(_apply_block(test.annotations, state))
 
     topic_descs = dict(state["top_descs"])
@@ -127,8 +120,8 @@ def resolve_file(rel_path, parsed):
         return FileResolution(topic_descs=topic_descs, parts={})
     for topic in chain:
         for backings in topic.cases.values():
-            backings.sort(key=lambda b: b.fn_line)
-        topic.un_cased.sort(key=lambda b: b.fn_line)
+            backings.sort(key=lambda b: b.line)
+        topic.un_cased.sort(key=lambda b: b.line)
     return FileResolution(
         topic_descs=topic_descs, parts={chain[0].title: part}
     )

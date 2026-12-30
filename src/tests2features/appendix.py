@@ -1,14 +1,13 @@
 """Test sources appendix: per-file GitHub link plus anchored listings per backing test."""
 
 
-def anchor_for(path, name, fn_line):
+def anchor_for(path, line):
     """Document-unique block anchor for one backing test's listing.
 
     Path slashes become hyphens so the anchor survives URL fragments;
-    the line number keeps anchors distinct when one file repeats a test
-    name.
+    the line number keeps anchors distinct within a file.
     """
-    return "src-%s-%s-%d" % (path.replace("/", "-"), name, fn_line)
+    return "src-%s-%d" % (path.replace("/", "-"), line)
 
 
 def test_ranges(lines, parsed):

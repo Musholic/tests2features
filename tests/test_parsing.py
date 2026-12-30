@@ -15,13 +15,11 @@ from tests2features.parsing import parse_block, parse_text, parse_python_text
 class TestParsing(unittest.TestCase):
     # @topic Annotate Rust tests
     # @desc Rust tests are annotated with `//!` file headers and `///`
-    #   blocks above `#[test]` functions. The tags are `@topic`, `@desc`,
-    #   and `@case`. A file header can open the topic chain once — e.g.
-    #   `//! @topic Files` — and each test adds only its case, e.g.
-    #   `/// @case Reads a file` directly above its `#[test]`. A block
-    #   attaches only to the test immediately below it, long text
-    #   continues across consecutive comment lines, and a repeated
-    #   `@topic` title reuses the file's existing topic.
+    #   blocks. The tags are `@topic`, `@desc`, and `@case`. The first
+    #   `//!` run opens the topic chain once — e.g. `//! @topic Files` —
+    #   and each later `///` block adds to it, e.g. `/// @case Reads a
+    #   file`. Long text continues across consecutive comment lines, and
+    #   a repeated `@topic` title reuses the file's existing topic.
     # @case Long annotation text continues across consecutive comment lines, joined with a single space
     def test_continuation_and_generic_tags(self):
         parsed = parse_text(
@@ -36,7 +34,6 @@ class TestParsing(unittest.TestCase):
         self.assertEqual(header["desc"], "Desc")
         self.assertEqual(header["case"], "One two")
         self.assertEqual(header.line, 1)
-        self.assertEqual(parsed.errors, [])
 
     # @topic Annotate Rust tests
     # @case Plain prose inside a block is ignored, and repeating a tag replaces the earlier value — the last tag wins
@@ -48,109 +45,61 @@ class TestParsing(unittest.TestCase):
         self.assertEqual(block, {"topic": "Second"})
 
     # @topic Annotate Rust tests
-    # @case A block attaches only to the test immediately below it; anything else is an error, not silently ignored
-    def test_block_only_attaches_immediately_above_test(self):
+    # @case Blocks are recorded in line order, each with the start line of its comment run
+    def test_blocks_recorded_in_line_order_with_block_line(self):
         parsed = parse_text(
-            "/// @case Detached\n"
+            "/// @case A\n"
+            "fn a() {}\n"
             "\n"
-            "#[test]\n"
-            "fn detached() {}\n"
-            "/// @case Attached\n"
-            "#[test]\n"
-            "fn attached() {}\n"
-        )
-        tests = parsed.tests
-        self.assertEqual([t.name for t in tests], ["attached"])
-        self.assertEqual(tests[0].annotations, {"case": "Attached"})
-        self.assertEqual(tests[0].fn_line, 7)
-        self.assertEqual(tests[0].block_line, 5)
-        self.assertEqual(
-            [(e.line, e.message) for e in parsed.errors],
-            [(1, "annotation block is not directly above a test")],
-        )
-
-    # @topic Annotate Rust tests
-    # @case Tests written as `fn`, `async fn`, `pub fn`, or `pub async fn`, including in `mod tests` and `impl`, are all recognised
-    def test_fn_variants_and_skipped_lines(self):
-        parsed = parse_text(
-            "/// @case A\n"
-            "#[test]\n"
-            "#[allow(dead_code)]\n"
-            "pub async fn async_pub() {}\n"
-            "mod tests {\n"
-            "/// @case B\n"
-            "#[test]\n"
-            "async fn async_only() {}\n"
-            "}\n"
-            "impl Foo {\n"
-            "/// @case C\n"
-            "#[test]\n"
-            "pub fn pub_only() {}\n"
-            "}\n"
+            "/// @topic B\n"
+            "/// @case B case\n"
+            "fn b() {}\n"
         )
         self.assertEqual(
-            [(t.name, t.fn_line, t.block_line) for t in parsed.tests],
-            [("async_pub", 4, 1), ("async_only", 8, 6), ("pub_only", 13, 11)],
-        )
-        self.assertEqual(parsed.errors, [])
-
-    # @topic Annotate Rust tests
-    # @case A test whose `fn` cannot be parsed reports at the test's line and adds no test to the catalog
-    def test_test_without_parseable_fn_errors_at_test_line_and_adds_no_test(self):
-        parsed = parse_text(
-            "/// @case A\n"
-            "#[test]\n"
-            "struct NotFn;\n"
-            "#[test]\n"
-            "fn ok() {}\n"
-        )
-        self.assertEqual(parsed.tests, [])
-        self.assertEqual(
-            [(e.line, e.message) for e in parsed.errors],
-            [(2, "test without a parseable definition")],
+            [(t.annotations, t.block_line) for t in parsed.tests],
+            [({"case": "A"}, 1), ({"topic": "B", "case": "B case"}, 4)],
         )
 
     # @topic Annotate Rust tests
-    # @case A header after the first test is not treated as a file header
-    def test_header_after_first_test_is_ignored(self):
-        # Spec: multiple //! headers are "not required in v1 — their handling
-        # is unspecified, not forbidden"; this pins the current behaviour.
-        parsed = parse_text(
-            "/// @case A\n"
-            "#[test]\nfn first() {}\n"
-            "//! @topic Late\n//! @desc Late desc\n"
-            "/// @case B\n"
-            "#[test]\nfn second() {}\n"
-        )
-        self.assertIsNone(parsed.header)
-        self.assertEqual([t.name for t in parsed.tests], ["first", "second"])
-        self.assertEqual(parsed.errors, [])
-
-    # @topic Annotate Rust tests
-    # @case A comment run with no `@tag` above a non-test is harmless prose, not an orphan error
-    def test_prose_only_run_above_non_test_is_not_orphan(self):
+    # @case A `///` run with no `@tag` is ignored, not recorded as a test
+    def test_tagless_run_ignored(self):
         parsed = parse_text(
             "/// just prose\n"
             "fn helper() {}\n"
             "/// @case A\n"
-            "fn also_helper() {}\n"
+            "fn a() {}\n"
         )
         self.assertEqual(
-            [(e.line, e.message) for e in parsed.errors],
-            [(3, "annotation block is not directly above a test")],
+            [(t.annotations, t.block_line) for t in parsed.tests],
+            [({"case": "A"}, 3)],
+        )
+
+    # @topic Annotate Rust tests
+    # @case The first `//!` run is the file header; later `//!` runs are ignored
+    def test_first_bang_run_is_header_later_runs_ignored(self):
+        parsed = parse_text(
+            "//! @topic A\n"
+            "/// @case B\n"
+            "//! @topic Late\n"
+            "/// @case C\n"
+        )
+        self.assertEqual(parsed.header["topic"], "A")
+        self.assertEqual(parsed.header.line, 1)
+        self.assertEqual(
+            [(t.annotations, t.block_line) for t in parsed.tests],
+            [({"case": "B"}, 2), ({"case": "C"}, 4)],
         )
 
 
 class TestPythonParsing(unittest.TestCase):
     # @topic Annotate Python tests
-    # @desc Python tests use `#` comment blocks above `def test_`
-    #   functions, at module level or inside classes. The tags are the
-    #   same three — `@topic`, `@desc`, and `@case` — so a mixed Rust and
-    #   Python tree needs no language flag. A leading `#` run acts as the
-    #   file header (e.g. `# @topic Files`), and a block directly above a
-    #   test adds its case, e.g. `# @case Reads a file` above
-    #   `def test_read():`. The same continuation rules as Rust apply.
-    # @case Module-level `def test_` functions are recognised, and a leading header run sets defaults for them
+    # @desc Python tests use `#` comment blocks, at module level or
+    #   inside classes. The tags are the same three — `@topic`, `@desc`,
+    #   and `@case` — so a mixed Rust and Python tree needs no language
+    #   flag. The first `#` run acts as the file header (e.g.
+    #   `# @topic Files`), and each later `#` block adds to the chain.
+    #   The same continuation rules as Rust apply.
+    # @case The first `#` run is the file header and later blocks become tests, in line order
     def test_python_header_and_module_level_test(self):
         parsed = parse_python_text(
             "# @topic Parsing\n"
@@ -167,16 +116,16 @@ class TestPythonParsing(unittest.TestCase):
         self.assertEqual(header["desc"], "Annotation parsing for the catalog generator.")
         self.assertEqual(header.line, 1)
         tests = parsed.tests
-        self.assertEqual([t.name for t in tests], ["test_module_level"])
-        self.assertEqual(tests[0].annotations, {"case": "Module-level pytest function"})
-        self.assertEqual(tests[0].fn_line, 7)
-        self.assertEqual(tests[0].block_line, 6)
-        self.assertEqual(parsed.errors, [])
+        self.assertEqual(
+            [(t.annotations, t.block_line) for t in tests],
+            [({"case": "Module-level pytest function"}, 6)],
+        )
 
     # @topic Annotate Python tests
-    # @case `def test_` methods inside classes are recognised, not only top-level functions
-    def test_python_block_above_indented_test_in_class(self):
+    # @case `#` blocks inside classes are recognised, not only at module level
+    def test_python_block_inside_class(self):
         parsed = parse_python_text(
+            "# @topic Suite\n"
             "def test_a():\n"
             "    pass\n"
             "import unittest\n"
@@ -187,30 +136,10 @@ class TestPythonParsing(unittest.TestCase):
             "        pass\n"
         )
         tests = parsed.tests
-        self.assertEqual([t.name for t in tests], ["test_method"])
-        self.assertEqual(tests[0].annotations, {"topic": "Class-based suite"})
-        self.assertEqual(tests[0].fn_line, 7)
-        self.assertEqual(tests[0].block_line, 6)
-        self.assertEqual(parsed.errors, [])
-
-    # @topic Annotate Python tests
-    # @case Decorators and blank lines between a block and its `def` do not break attachment
-    def test_python_decorator_and_blank_lines_skipped(self):
-        parsed = parse_python_text(
-            "def test_a():\n"
-            "    pass\n"
-            "import pytest\n"
-            "# @case Decorated\n"
-            "@pytest.mark.slow\n"
-            "\n"
-            "def test_decorated():\n"
-            "    pass\n"
+        self.assertEqual(
+            [(t.annotations, t.block_line) for t in tests],
+            [({"topic": "Class-based suite"}, 7)],
         )
-        tests = parsed.tests
-        self.assertEqual([t.name for t in tests], ["test_decorated"])
-        self.assertEqual(tests[0].fn_line, 7)
-        self.assertEqual(tests[0].block_line, 4)
-        self.assertEqual(parsed.errors, [])
 
     # @topic Annotate Python tests
     # @case Python annotation text continues across consecutive `#` lines, joined with a single space
@@ -242,38 +171,23 @@ class TestPythonParsing(unittest.TestCase):
         )
         self.assertEqual(parsed.header["topic"], "Parsing")
         self.assertEqual(parsed.tests, [])
-        self.assertEqual(parsed.errors, [])
 
     # @topic Annotate Python tests
-    # @case A Python block not directly above a test fails with a language-neutral message
-    def test_python_block_not_directly_above_test_errors(self):
+    # @case A `#` run with no `@tag` is ignored, not recorded as a test
+    def test_python_tagless_run_ignored(self):
         parsed = parse_python_text(
-            "# @case A\n"
-            "def test_a():\n"
-            "    pass\n"
-            "# @case Detached\n"
-            "\n"
+            "# just prose\n"
             "def helper():\n"
             "    pass\n"
-        )
-        self.assertEqual([t.name for t in parsed.tests], ["test_a"])
-        self.assertEqual(
-            [(e.line, e.message) for e in parsed.errors],
-            [(4, "annotation block is not directly above a test")],
-        )
-
-    # @topic Annotate Python tests
-    # @case A `def test_` without a parseable signature fails at the `def` line, in language-neutral terms
-    def test_python_test_without_parseable_definition_errors(self):
-        parsed = parse_python_text(
             "# @case A\n"
             "def test_a():\n"
             "    pass\n"
-            "# @case B\n"
-            "def test_no_paren\n"
         )
-        self.assertEqual([t.name for t in parsed.tests], ["test_a"])
         self.assertEqual(
-            [(e.line, e.message) for e in parsed.errors],
-            [(5, "test without a parseable definition")],
+            [(t.annotations, t.block_line) for t in parsed.tests],
+            [({"case": "A"}, 4)],
         )
+
+
+if __name__ == "__main__":
+    unittest.main()

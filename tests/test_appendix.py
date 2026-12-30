@@ -25,8 +25,8 @@ class TestTestRanges(unittest.TestCase):
         parsed = parsing.parse_text(text)
         ranges = appendix.test_ranges(text.splitlines(), parsed)
         self.assertEqual(
-            [(t.name, start, end) for t, start, end in ranges],
-            [("a", 1, 5), ("b", 6, 8), ("c", 9, 11)],
+            [(t.block_line, start, end) for t, start, end in ranges],
+            [(1, 1, 5), (6, 6, 8), (9, 9, 11)],
         )
 
 

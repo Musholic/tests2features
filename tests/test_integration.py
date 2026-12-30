@@ -57,15 +57,15 @@ FUSE_PART_GOLDEN = """=== Read and write files through the FUSE mount
 
 Clients can read existing files and write new data through the local FUSE mount point across both Btrfs and Zfs storage backends.
 
-* Read files through the FUSE mount.footnote:[`tests/fuse_integration.rs`: `test_read`]
-* Write a file through the FUSE mount.footnote:[`tests/fuse_integration.rs`: `test_fuse_write`]
+* Read files through the FUSE mount.footnote:[`tests/fuse_integration.rs`: L4]
+* Write a file through the FUSE mount.footnote:[`tests/fuse_integration.rs`: L11]
 
 ==== Cross-server file visibility and appending
 
 Changes written through one server are immediately visible to other servers serving the same volume, allowing multi-node collaboration.
 
-* A file written via server 1 is readable from server 2.footnote:[`tests/fuse_integration.rs`: `test_fuse_write_server1_then_read_server2`]
-* A file written via server 1 can be appended to from server 2.footnote:[`tests/fuse_integration.rs`: `test_fuse_write_server1_then_append_server2`]
+* A file written via server 1 is readable from server 2.footnote:[`tests/fuse_integration.rs`: L16]
+* A file written via server 1 can be appended to from server 2.footnote:[`tests/fuse_integration.rs`: L23]
 """
 
 PY_FIXTURE = (ROOT / "tests" / "fixtures" / "python_annotations.py.txt").read_text(
@@ -74,7 +74,7 @@ PY_FIXTURE = (ROOT / "tests" / "fixtures" / "python_annotations.py.txt").read_te
 DUPLICATE_NAME_FIXTURE = """//! @topic Duplicate backings
 
 /// @topic A feature backed by the same test name twice
-/// @desc The part keeps one backing when a file repeats a test name.
+/// @desc Both same-name backings are kept and listed in one footnote.
 /// @case Repeated backing
 #[test]
 fn test_same_name() { /* ... */ }
@@ -85,9 +85,9 @@ fn test_same_name() { /* ... */ }
 """
 DUPLICATE_NAME_PART_GOLDEN = """=== A feature backed by the same test name twice
 
-The part keeps one backing when a file repeats a test name.
+Both same-name backings are kept and listed in one footnote.
 
-* Repeated backing.footnote:[`tests/duplicate_name.rs`: `test_same_name`]
+* Repeated backing.footnote:[`tests/duplicate_name.rs`: L3; `tests/duplicate_name.rs`: L9]
 """
 ZERO_FEATURE_TEMPLATE_GOLDEN = (
     "= Feature catalog\n:toc:\n\n"
@@ -98,8 +98,8 @@ PY_PART_GOLDEN = """=== Python annotation parsing
 
 Python files are parsed for # annotation blocks so the catalog covers Python suites as well as Rust ones.
 
-* Module-level tests are recognised.footnote:[`tests/py_annotations.py`: `test_module_level`]
-* Class methods are recognised.footnote:[`tests/py_annotations.py`: `test_method`]
+* Module-level tests are recognised.footnote:[`tests/py_annotations.py`: L7]
+* Class methods are recognised.footnote:[`tests/py_annotations.py`: L16]
 """
 TEMPLATE_GOLDEN = """= Feature catalog
 :toc:
@@ -121,7 +121,7 @@ EMBED_APPENDIX_GOLDEN = """== Test sources
 
 link:https://example.com/repo/tests/fuse_integration.rs[tests/fuse_integration.rs]
 
-[[src-tests-fuse_integration.rs-test_read-9]]
+[[src-tests-fuse_integration.rs-4]]
 [source,rust]
 ----
 /// @topic Read and write files through the FUSE mount
@@ -133,7 +133,7 @@ fn test_read() { /* ... */ }
 
 ----
 
-[[src-tests-fuse_integration.rs-test_fuse_write-14]]
+[[src-tests-fuse_integration.rs-11]]
 [source,rust]
 ----
 /// @topic Read and write files through the FUSE mount
@@ -143,7 +143,7 @@ fn test_fuse_write() { /* ... */ }
 
 ----
 
-[[src-tests-fuse_integration.rs-test_fuse_write_server1_then_read_server2-21]]
+[[src-tests-fuse_integration.rs-16]]
 [source,rust]
 ----
 /// @topic Cross-server file visibility and appending
@@ -155,7 +155,7 @@ fn test_fuse_write_server1_then_read_server2() { /* ... */ }
 
 ----
 
-[[src-tests-fuse_integration.rs-test_fuse_write_server1_then_append_server2-26]]
+[[src-tests-fuse_integration.rs-23]]
 [source,rust]
 ----
 /// @topic Cross-server file visibility and appending
@@ -344,7 +344,7 @@ class TestIntegration(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertEqual(
                 result.stderr,
-                "tests/a.rs:1: annotation block is not directly above a test\n"
+                "tests/a.rs:1: dangling @case without a resolved topic\n"
                 "tests/b.rs:1: dangling @case without a resolved topic\n",
             )
             self.assertFalse((Path(tmp) / "fragments").exists())
@@ -375,13 +375,14 @@ class TestIntegration(unittest.TestCase):
                 / "fuse_integration.adoc"
             ).read_text(encoding="utf-8")
             self.assertIn(
-                "link:https://example.com/repo/tests/fuse_integration.rs#L9[`test_read`]",
+                "`tests/fuse_integration.rs`: "
+                "link:https://example.com/repo/tests/fuse_integration.rs#L4[L4]",
                 part,
             )
 
     # @topic Run the generator
-    # @case Duplicate backing tests deduplicate within a file: a repeated test name yields one backing
-    def test_duplicate_test_name_within_file_deduplicates_backing(self):
+    # @case Duplicate test names in one file keep both backings: one bullet lists both in its footnote
+    def test_duplicate_test_names_keep_both_backings_in_one_footnote(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(tmp, {"duplicate_name.rs": DUPLICATE_NAME_FIXTURE})
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -431,15 +432,15 @@ class TestIntegration(unittest.TestCase):
             base = Path(tmp) / "fragments" / "generated" / "cats" / "tests"
             self.assertEqual(
                 (base / "a.adoc").read_bytes(),
-                ("=== Shared sub\n\n* A.footnote:[`tests/a.rs`: `a`]\n\n"
+                ("=== Shared sub\n\n* A.footnote:[`tests/a.rs`: L2]\n\n"
                  "==== First\n\nFirst feature.\n\n"
-                 "* B.footnote:[`tests/a.rs`: `b`]\n").encode("utf-8"),
+                 "* B.footnote:[`tests/a.rs`: L7]\n").encode("utf-8"),
             )
             self.assertEqual(
                 (base / "b.adoc").read_bytes(),
-                ("=== Shared sub\n\n* C.footnote:[`tests/b.rs`: `c`]\n\n"
+                ("=== Shared sub\n\n* C.footnote:[`tests/b.rs`: L2]\n\n"
                  "==== Second\n\nSecond feature.\n\n"
-                 "* D.footnote:[`tests/b.rs`: `d`]\n").encode("utf-8"),
+                 "* D.footnote:[`tests/b.rs`: L7]\n").encode("utf-8"),
             )
 
     # @topic Run the generator
@@ -469,7 +470,7 @@ class TestIntegration(unittest.TestCase):
             ).read_text(encoding="utf-8")
             self.assertIn(
                 "* Read files through the FUSE mount."
-                "link:#src-tests-fuse_integration.rs-test_read-9[✓]",
+                "link:#src-tests-fuse_integration.rs-4[✓]",
                 part,
             )
             self.assertNotIn("footnote:[", part)
@@ -501,7 +502,7 @@ class TestIntegration(unittest.TestCase):
             )
 
     # @topic Run the generator
-    # @case Duplicate test names in one file keep distinct ranges and anchors
+    # @case Duplicate test names in one file keep distinct ranges and anchors for both backings
     def test_embed_source_duplicate_names_keep_distinct_ranges(self):
         fixture = (
             "//! @topic Duplicate backings\n"
@@ -519,10 +520,13 @@ class TestIntegration(unittest.TestCase):
                 Path(tmp) / "fragments" / "generated" / "test-sources.adoc"
             ).read_text(encoding="utf-8")
             self.assertIn(
-                "[[src-tests-duplicate_name.rs-test_same_name-6]]", appendix
+                "[[src-tests-duplicate_name.rs-2]]", appendix
+            )
+            self.assertIn(
+                "[[src-tests-duplicate_name.rs-8]]", appendix
             )
             self.assertIn("/* first */", appendix)
-            self.assertNotIn("/* second */", appendix)
+            self.assertIn("/* second */", appendix)
 
     # @topic Run the generator
     # @case The appendix include is inserted after existing includes in an in-place template

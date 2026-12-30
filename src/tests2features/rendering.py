@@ -8,16 +8,15 @@ def _footnote(backings, base_url, embed=False):
     for backing in backings:
         if embed:
             entries.append(
-                "link:#%s[✓]"
-                % anchor_for(backing.path, backing.name, backing.fn_line)
+                "link:#%s[✓]" % anchor_for(backing.path, backing.line)
             )
         elif base_url:
             entries.append(
-                "`%s`: link:%s/%s#L%d[`%s`]"
-                % (backing.path, base_url, backing.path, backing.fn_line, backing.name)
+                "`%s`: link:%s/%s#L%d[L%d]"
+                % (backing.path, base_url, backing.path, backing.line, backing.line)
             )
         else:
-            entries.append("`%s`: `%s`" % (backing.path, backing.name))
+            entries.append("`%s`: L%d" % (backing.path, backing.line))
     joined = "; ".join(entries)
     return joined if embed else "footnote:[%s]" % joined
 
