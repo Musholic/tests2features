@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from tests2features import appendix, parsing
+from tests2features import appendix, parsing_rust
 
 
 class TestTestRanges(unittest.TestCase):
@@ -22,7 +22,7 @@ class TestTestRanges(unittest.TestCase):
             "#[test]\n"
             "fn c() {}\n"
         )
-        parsed = parsing.parse_text(text)
+        parsed = parsing_rust.parse(text)
         ranges = appendix.test_ranges(text.splitlines(), parsed)
         self.assertEqual(
             [(t.block_line, start, end) for t, start, end in ranges],

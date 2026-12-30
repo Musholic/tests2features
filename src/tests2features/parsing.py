@@ -1,4 +1,4 @@
-"""Parsing of annotation blocks: ``//!``/``///`` for Rust, ``#`` for Python."""
+"""Shared annotation-block parsing core; see parsing_rust and parsing_python."""
 
 import re
 from dataclasses import dataclass, field
@@ -68,89 +68,5 @@ class ParsedFile:
     tests: list = field(default_factory=list)
 
 
-def _is_comment(line, prefix):
-    stripped = line.lstrip()
-    return stripped.startswith(prefix) and not stripped.startswith("////")
-
-
 def _sorted_tests(parsed):
     return sorted(parsed.tests, key=lambda t: t.block_line)
-
-
-def parse_text(text):
-    """Parse one Rust file's text into a :class:`ParsedFile`.
-
-    The first maximal ``//!`` run is the file header; every later
-    maximal ``///`` run with at least one ``@tag`` becomes a test, in
-    line order. Tagless runs are ignored.
-    """
-    lines = text.splitlines()
-    parsed = ParsedFile()
-    idx = 0
-    while idx < len(lines):
-        if _is_comment(lines[idx], "//!"):
-            run = []
-            j = idx
-            while j < len(lines) and _is_comment(lines[j], "//!"):
-                run.append(lines[j])
-                j += 1
-            if parsed.header is None:
-                parsed.header = AnnotationBlock(
-                    annotations=parse_block(run, "//!"), line=idx + 1
-                )
-            idx = j
-            continue
-        if _is_comment(lines[idx], "///"):
-            run = []
-            j = idx
-            while j < len(lines) and _is_comment(lines[j], "///"):
-                run.append(lines[j])
-                j += 1
-            annotations = parse_block(run, "///")
-            if annotations:
-                parsed.tests.append(
-                    ParsedTest(annotations=dict(annotations), block_line=idx + 1)
-                )
-            idx = j
-            continue
-        idx += 1
-    return parsed
-
-
-def _is_py_comment(line):
-    return line.lstrip().startswith("#")
-
-
-def parse_python_text(text):
-    """Parse one Python file's text into a :class:`ParsedFile`.
-
-    The first maximal ``#`` run is the file header; every later ``#``
-    run with at least one ``@tag`` becomes a test, in line order.
-    Tagless runs are ignored.
-    """
-    lines = text.splitlines()
-    parsed = ParsedFile()
-    idx = 0
-    while idx < len(lines):
-        if _is_py_comment(lines[idx]):
-            run = []
-            j = idx
-            while j < len(lines) and _is_py_comment(lines[j]):
-                run.append(lines[j])
-                j += 1
-            if parsed.header is None:
-                parsed.header = AnnotationBlock(
-                    annotations=parse_block(run, "#"), line=idx + 1
-                )
-            else:
-                annotations = parse_block(run, "#")
-                if annotations:
-                    parsed.tests.append(
-                        ParsedTest(
-                            annotations=dict(annotations), block_line=idx + 1
-                        )
-                    )
-            idx = j
-            continue
-        idx += 1
-    return parsed

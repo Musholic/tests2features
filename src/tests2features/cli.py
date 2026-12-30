@@ -5,7 +5,16 @@ import os
 import shutil
 import sys
 
-from . import appendix, discovery, parsing, rendering, resolution, template, validation
+from . import (
+    appendix,
+    discovery,
+    parsing_python,
+    parsing_rust,
+    rendering,
+    resolution,
+    template,
+    validation,
+)
 
 
 def _appendix_fragment(parts, parsed_files, sources, base_url):
@@ -101,9 +110,9 @@ def main(argv=None):
         with open(path, encoding="utf-8") as handle:
             text = handle.read()
         parsed = (
-            parsing.parse_python_text(text)
+            parsing_python.parse(text)
             if discovery.is_python(path)
-            else parsing.parse_text(text)
+            else parsing_rust.parse(text)
         )
         rel_path = discovery.relative_posix(path)
         parsed_files.append((rel_path, parsed))

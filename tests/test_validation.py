@@ -9,12 +9,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from tests2features.parsing import parse_text
+from tests2features.parsing_rust import parse as _parse_rust
 from tests2features.validation import validate_files
 
 
 def _validate(pairs):
-    return validate_files([(path, parse_text(text)) for path, text in pairs])
+    return validate_files([(path, _parse_rust(text)) for path, text in pairs])
 
 
 class TestValidation(unittest.TestCase):
