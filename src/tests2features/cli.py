@@ -35,7 +35,7 @@ def _appendix_fragment(parts, parsed_files, sources, base_url):
             listings.append((
                 appendix.anchor_for(path, backing.line),
                 language,
-                "\n".join(lines[start - 1:end]),
+                appendix.trim_listing(lines[start - 1:end]),
             ))
         files.append((path, listings))
     if not files:

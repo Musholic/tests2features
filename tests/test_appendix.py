@@ -30,5 +30,27 @@ class TestTestRanges(unittest.TestCase):
         )
 
 
+class TestTrimListing(unittest.TestCase):
+    def test_trim_listing_dedents_and_trims_blank_edges(self):
+        lines = [
+            "    /// @case A",
+            "    #[test]",
+            "    fn a() {}",
+            "    fn helper() {}",
+            "",
+        ]
+        self.assertEqual(
+            appendix.trim_listing(lines),
+            "/// @case A\n#[test]\nfn a() {}\nfn helper() {}",
+        )
+
+    def test_trim_listing_leaves_zero_indent_unchanged(self):
+        lines = ["/// @case A", "#[test]", "fn a() {}"]
+        self.assertEqual(
+            appendix.trim_listing(lines),
+            "/// @case A\n#[test]\nfn a() {}",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -131,7 +131,6 @@ link:https://example.com/repo/tests/fuse_integration.rs[tests/fuse_integration.r
 /// @case Read files through the FUSE mount
 #[test]
 fn test_read() { /* ... */ }
-
 ----
 
 [[src-tests-fuse_integration.rs-11]]
@@ -141,7 +140,6 @@ fn test_read() { /* ... */ }
 /// @case Write a file through the FUSE mount
 #[test]
 fn test_fuse_write() { /* ... */ }
-
 ----
 
 [[src-tests-fuse_integration.rs-16]]
@@ -153,7 +151,6 @@ fn test_fuse_write() { /* ... */ }
 /// @case A file written via server 1 is readable from server 2
 #[test]
 fn test_fuse_write_server1_then_read_server2() { /* ... */ }
-
 ----
 
 [[src-tests-fuse_integration.rs-23]]

@@ -1,5 +1,20 @@
 """Test sources appendix: per-file GitHub link plus anchored listings per backing test."""
 
+import textwrap
+
+
+def trim_listing(lines):
+    """Listing text: blank lines trimmed at both ends, then shared indent dedented.
+
+    Relative indentation inside a test is preserved; zero-indent listings
+    come back unchanged.
+    """
+    while lines and not lines[0].strip():
+        lines = lines[1:]
+    while lines and not lines[-1].strip():
+        lines = lines[:-1]
+    return textwrap.dedent("\n".join(lines))
+
 
 def anchor_for(path, line):
     """Document-unique block anchor for one backing test's listing.
