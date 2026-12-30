@@ -2,6 +2,9 @@
 
 from . import AnnotationBlock, ParsedFile, ParsedTest, parse_block
 
+EXTENSIONS = (".rs",)
+LANGUAGE = "rust"
+
 
 def _is_comment(line, prefix):
     stripped = line.lstrip()

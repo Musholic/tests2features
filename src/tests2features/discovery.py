@@ -4,16 +4,16 @@ import glob
 import os
 from pathlib import Path
 
+from . import parsing
+
 PRUNED_DIRS = {".git", "target"}
-TEST_SUFFIXES = (".rs", ".py")
+TEST_SUFFIXES = tuple(
+    ext for parser in parsing.PARSERS for ext in parser.EXTENSIONS
+)
 
 
 def _is_test_file(name):
     return name.endswith(TEST_SUFFIXES)
-
-
-def is_python(path):
-    return path.endswith(".py")
 
 
 def _is_pruned(path):

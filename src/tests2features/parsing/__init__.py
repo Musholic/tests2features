@@ -70,3 +70,24 @@ class ParsedFile:
 
 def _sorted_tests(parsed):
     return sorted(parsed.tests, key=lambda t: t.block_line)
+
+
+from . import python, rust
+
+PARSERS = (rust, python)
+"""Registered language parsers.
+
+Adding a language is a one-file change: create a module with
+``EXTENSIONS``, ``LANGUAGE`` and ``parse(text)``, then add it here.
+"""
+
+
+def parser_for(path):
+    """The registered parser whose ``EXTENSIONS`` match *path*'s suffix.
+
+    Returns None when no registered language owns the suffix.
+    """
+    for parser in PARSERS:
+        if path.endswith(parser.EXTENSIONS):
+            return parser
+    return None

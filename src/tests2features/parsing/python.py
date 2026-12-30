@@ -2,6 +2,9 @@
 
 from . import AnnotationBlock, ParsedFile, ParsedTest, parse_block
 
+EXTENSIONS = (".py",)
+LANGUAGE = "python"
+
 
 def _is_py_comment(line):
     return line.lstrip().startswith("#")
