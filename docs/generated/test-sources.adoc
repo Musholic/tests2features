@@ -39,7 +39,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_discovery
 
 link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py[tests/test_integration.py]
 
-[[src-tests-test_integration.py-183]]
+[[src-tests-test_integration.py-184]]
 [source,python]
 ----
     # @topic Run the generator
@@ -66,7 +66,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-tests-test_integration.py-205]]
+[[src-tests-test_integration.py-206]]
 [source,python]
 ----
     # @topic Run the generator
@@ -89,7 +89,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-tests-test_integration.py-223]]
+[[src-tests-test_integration.py-224]]
 [source,python]
 ----
     # @topic Run the generator
@@ -109,7 +109,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-tests-test_integration.py-238]]
+[[src-tests-test_integration.py-239]]
 [source,python]
 ----
     # @topic Run the generator
@@ -146,7 +146,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-tests-test_integration.py-270]]
+[[src-tests-test_integration.py-271]]
 [source,python]
 ----
     # @topic Run the generator
@@ -198,7 +198,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-tests-test_integration.py-317]]
+[[src-tests-test_integration.py-318]]
 [source,python]
 ----
     # @topic Run the generator
@@ -222,7 +222,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-tests-test_integration.py-336]]
+[[src-tests-test_integration.py-337]]
 [source,python]
 ----
     # @topic Run the generator
@@ -243,7 +243,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-tests-test_integration.py-352]]
+[[src-tests-test_integration.py-353]]
 [source,python]
 ----
     # @topic Run the generator
@@ -260,7 +260,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-tests-test_integration.py-364]]
+[[src-tests-test_integration.py-365]]
 [source,python]
 ----
     # @topic Run the generator
@@ -284,7 +284,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-tests-test_integration.py-383]]
+[[src-tests-test_integration.py-384]]
 [source,python]
 ----
     # @topic Run the generator
@@ -301,7 +301,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-tests-test_integration.py-395]]
+[[src-tests-test_integration.py-396]]
 [source,python]
 ----
     # @topic Run the generator
@@ -328,7 +328,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-tests-test_integration.py-417]]
+[[src-tests-test_integration.py-418]]
 [source,python]
 ----
     # @topic Run the generator
@@ -362,7 +362,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-tests-test_integration.py-446]]
+[[src-tests-test_integration.py-447]]
 [source,python]
 ----
     # @topic Run the generator
@@ -379,7 +379,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-tests-test_integration.py-458]]
+[[src-tests-test_integration.py-459]]
 [source,python]
 ----
     # @topic Run the generator
@@ -407,7 +407,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-tests-test_integration.py-481]]
+[[src-tests-test_integration.py-482]]
 [source,python]
 ----
     # @topic Run the generator
@@ -425,7 +425,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
             )
             self.assertEqual(
                 (Path(tmp) / "fragments" / "template.adoc").read_bytes(),
-                ("= Feature catalog\n:toc:\n\n"
+                ("= Feature catalog\n:toc:\n:source-highlighter: highlight.js\n\n"
                  "// The generator updates this file in place, adding missing\n"
                  "// includes; your reordering is preserved.\n\n"
                  "include::generated/fuse-filesystem/header.adoc[]\n\n"
@@ -435,7 +435,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-tests-test_integration.py-504]]
+[[src-tests-test_integration.py-505]]
 [source,python]
 ----
     # @topic Run the generator
@@ -467,7 +467,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-tests-test_integration.py-531]]
+[[src-tests-test_integration.py-532]]
 [source,python]
 ----
     # @topic Run the generator
@@ -494,7 +494,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-tests-test_integration.py-553]]
+[[src-tests-test_integration.py-554]]
 [source,python]
 ----
     # @topic Run the generator
@@ -519,7 +519,7 @@ link:https://github.com/Musholic/tests2features/blob/master/tests/test_integrati
 
 ----
 
-[[src-tests-test_integration.py-573]]
+[[src-tests-test_integration.py-574]]
 [source,python]
 ----
     # @topic Run the generator

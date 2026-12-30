@@ -19,6 +19,7 @@ def suggested_template(include_paths):
     lines = [
         "= Feature catalog",
         ":toc:",
+        ":source-highlighter: highlight.js",
         "",
         "// The generator updates this file in place, adding missing",
         "// includes; your reordering is preserved.",

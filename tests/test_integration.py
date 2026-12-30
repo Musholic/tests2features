@@ -90,7 +90,7 @@ Both same-name backings are kept and listed in one footnote.
 * Repeated backing.footnote:[`tests/duplicate_name.rs`: L3; `tests/duplicate_name.rs`: L9]
 """
 ZERO_FEATURE_TEMPLATE_GOLDEN = (
-    "= Feature catalog\n:toc:\n\n"
+    "= Feature catalog\n:toc:\n:source-highlighter: highlight.js\n\n"
     "// The generator updates this file in place, adding missing\n"
     "// includes; your reordering is preserved.\n\n"
 )
@@ -103,6 +103,7 @@ Python files are parsed for # annotation blocks so the catalog covers Python sui
 """
 TEMPLATE_GOLDEN = """= Feature catalog
 :toc:
+:source-highlighter: highlight.js
 
 // The generator updates this file in place, adding missing
 // includes; your reordering is preserved.
@@ -493,7 +494,7 @@ class TestIntegration(unittest.TestCase):
             )
             self.assertEqual(
                 (Path(tmp) / "fragments" / "template.adoc").read_bytes(),
-                ("= Feature catalog\n:toc:\n\n"
+                ("= Feature catalog\n:toc:\n:source-highlighter: highlight.js\n\n"
                  "// The generator updates this file in place, adding missing\n"
                  "// includes; your reordering is preserved.\n\n"
                  "include::generated/fuse-filesystem/header.adoc[]\n\n"
