@@ -1,6 +1,6 @@
 """Rust annotation parsing: ``//!`` file headers and ``///`` test blocks."""
 
-from .parsing import AnnotationBlock, ParsedFile, ParsedTest, parse_block
+from . import AnnotationBlock, ParsedFile, ParsedTest, parse_block
 
 
 def _is_comment(line, prefix):

@@ -8,13 +8,12 @@ import sys
 from . import (
     appendix,
     discovery,
-    parsing_python,
-    parsing_rust,
     rendering,
     resolution,
     template,
     validation,
 )
+from .parsing import python, rust
 
 
 def _appendix_fragment(parts, parsed_files, sources, base_url):
@@ -109,11 +108,7 @@ def main(argv=None):
     for path in discovery.discover(args.inputs):
         with open(path, encoding="utf-8") as handle:
             text = handle.read()
-        parsed = (
-            parsing_python.parse(text)
-            if discovery.is_python(path)
-            else parsing_rust.parse(text)
-        )
+        parsed = python.parse(text) if discovery.is_python(path) else rust.parse(text)
         rel_path = discovery.relative_posix(path)
         parsed_files.append((rel_path, parsed))
         sources[rel_path] = text

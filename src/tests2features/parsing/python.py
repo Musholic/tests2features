@@ -1,6 +1,6 @@
 """Python annotation parsing: ``#`` comment blocks."""
 
-from .parsing import AnnotationBlock, ParsedFile, ParsedTest, parse_block
+from . import AnnotationBlock, ParsedFile, ParsedTest, parse_block
 
 
 def _is_py_comment(line):

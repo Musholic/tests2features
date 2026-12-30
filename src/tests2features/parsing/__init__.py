@@ -1,4 +1,4 @@
-"""Shared annotation-block parsing core; see parsing_rust and parsing_python."""
+"""Shared annotation-block parsing core; see parsing.rust and parsing.python."""
 
 import re
 from dataclasses import dataclass, field

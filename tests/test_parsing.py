@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from tests2features import parsing_python, parsing_rust
+from tests2features.parsing import python, rust
 from tests2features.parsing import parse_block
 
 
@@ -23,7 +23,7 @@ class TestParsing(unittest.TestCase):
     #   a repeated `@topic` title reuses the file's existing topic.
     # @case Long annotation text continues across consecutive comment lines, joined with a single space
     def test_continuation_and_generic_tags(self):
-        parsed = parsing_rust.parse(
+        parsed = rust.parse(
             "//! @topic  Cat\n"
             "//!   extra words\n"
             "//! @desc Desc\n"
@@ -48,7 +48,7 @@ class TestParsing(unittest.TestCase):
     # @topic Annotate Rust tests
     # @case Blocks are recorded in line order, each with the start line of its comment run
     def test_blocks_recorded_in_line_order_with_block_line(self):
-        parsed = parsing_rust.parse(
+        parsed = rust.parse(
             "/// @case A\n"
             "fn a() {}\n"
             "\n"
@@ -64,7 +64,7 @@ class TestParsing(unittest.TestCase):
     # @topic Annotate Rust tests
     # @case A `///` run with no `@tag` is ignored, not recorded as a test
     def test_tagless_run_ignored(self):
-        parsed = parsing_rust.parse(
+        parsed = rust.parse(
             "/// just prose\n"
             "fn helper() {}\n"
             "/// @case A\n"
@@ -78,7 +78,7 @@ class TestParsing(unittest.TestCase):
     # @topic Annotate Rust tests
     # @case The first `//!` run is the file header; later `//!` runs are ignored
     def test_first_bang_run_is_header_later_runs_ignored(self):
-        parsed = parsing_rust.parse(
+        parsed = rust.parse(
             "//! @topic A\n"
             "/// @case B\n"
             "//! @topic Late\n"
@@ -102,7 +102,7 @@ class TestPythonParsing(unittest.TestCase):
     #   The same continuation rules as Rust apply.
     # @case The first `#` run is the file header and later blocks become tests, in line order
     def test_python_header_and_module_level_test(self):
-        parsed = parsing_python.parse(
+        parsed = python.parse(
             "# @topic Parsing\n"
             "# @desc Annotation parsing for the catalog generator.\n"
             "\n"
@@ -125,7 +125,7 @@ class TestPythonParsing(unittest.TestCase):
     # @topic Annotate Python tests
     # @case `#` blocks inside classes are recognised, not only at module level
     def test_python_block_inside_class(self):
-        parsed = parsing_python.parse(
+        parsed = python.parse(
             "# @topic Suite\n"
             "def test_a():\n"
             "    pass\n"
@@ -145,7 +145,7 @@ class TestPythonParsing(unittest.TestCase):
     # @topic Annotate Python tests
     # @case Python annotation text continues across consecutive `#` lines, joined with a single space
     def test_python_continuation_lines(self):
-        parsed = parsing_python.parse(
+        parsed = python.parse(
             "# @topic Cat\n"
             "#   extra words\n"
             "\n"
@@ -161,7 +161,7 @@ class TestPythonParsing(unittest.TestCase):
     # @topic Annotate Python tests
     # @case A header run after imports, separated from the tests, still acts as the file header
     def test_python_header_after_imports(self):
-        parsed = parsing_python.parse(
+        parsed = python.parse(
             "# @topic Parsing\n"
             "# @desc Annotation parsing.\n"
             "\n"
@@ -176,7 +176,7 @@ class TestPythonParsing(unittest.TestCase):
     # @topic Annotate Python tests
     # @case A `#` run with no `@tag` is ignored, not recorded as a test
     def test_python_tagless_run_ignored(self):
-        parsed = parsing_python.parse(
+        parsed = python.parse(
             "# just prose\n"
             "def helper():\n"
             "    pass\n"

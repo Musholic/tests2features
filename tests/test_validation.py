@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from tests2features.parsing_rust import parse as _parse_rust
+from tests2features.parsing.rust import parse as _parse_rust
 from tests2features.validation import validate_files
 
 
