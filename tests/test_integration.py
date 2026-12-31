@@ -678,6 +678,22 @@ class TestIntegration(unittest.TestCase):
             self.assertEqual(stamp, "Revision: %s\n" % describe)
 
     # @topic Run the generator
+    # @case --no-revision writes an empty revision fragment and no Revision line in standalone output
+    def test_no_revision_flag_omits_revision_stamp(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._run(
+                tmp, {"fuse_integration.rs": FUSE_FIXTURE},
+                extra=["--no-revision", "--standalone"],
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            fragment = (Path(tmp) / "fragments" / "revision.adoc").read_text(
+                encoding="utf-8"
+            )
+            self.assertEqual(fragment, "")
+            readme = (Path(tmp) / "README.adoc").read_text(encoding="utf-8")
+            self.assertNotIn("Revision:", readme)
+
+    # @topic Run the generator
     # @case A rerun deletes the generated directory's contents before writing, so stale fragments do not survive
     def test_rerun_clears_generated_directory(self):
         with tempfile.TemporaryDirectory() as tmp:

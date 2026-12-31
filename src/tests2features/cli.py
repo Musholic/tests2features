@@ -135,6 +135,11 @@ def main(argv=None):
         action="store_true",
         help="emit prose and bullets with no footnotes, anchor links, or appendix",
     )
+    parser.add_argument(
+        "--no-revision",
+        action="store_true",
+        help="write an empty revision fragment instead of the git describe stamp",
+    )
     args = parser.parse_args(argv)
     if args.no_source_links and args.embed_source:
         print(
@@ -171,9 +176,12 @@ def main(argv=None):
         appendix_content = _appendix_fragment(parts, parsed_files, sources, args.base_url)
         if appendix_content is not None:
             fragments.append(("generated/test-sources.adoc", appendix_content, None))
-    revision = _revision()
-    if revision is not None:
-        fragments.append(("revision.adoc", "Revision: %s\n" % revision, None))
+    if args.no_revision:
+        fragments.append(("revision.adoc", "", None))
+    else:
+        revision = _revision()
+        if revision is not None:
+            fragments.append(("revision.adoc", "Revision: %s\n" % revision, None))
 
     template_path = args.template or os.path.join(args.output_dir, "template.adoc")
     include_paths = template.relative_include_paths(

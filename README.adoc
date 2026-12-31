@@ -75,6 +75,7 @@ A single `tests2features` invocation with positional inputs
 * Duplicate test names in one file keep distinct ranges and anchors for both backings.
 * The appendix include is inserted after existing includes in an in-place template.
 * The revision stamp fragment carries the git describe output on its Revision line.
+* --no-revision writes an empty revision fragment and no Revision line in standalone output.
 * A rerun deletes the generated directory's contents before writing, so stale fragments do not survive.
 * `--standalone` with no path flattens the template into a self-contained README.adoc at the repo root.
 * `--standalone <PATH>` writes the flattened file to the given path instead.
@@ -179,4 +180,3 @@ The vocabulary is exactly `@topic`, `@desc`, and `@case`; any
 * A repeated `@topic` title reuses the file's topic, so its `@desc` is not a second occurrence.
 * A nested topic's `@desc` describes that topic, not its parent.
 
-Revision: 53df29e

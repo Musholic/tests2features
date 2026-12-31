@@ -21,7 +21,7 @@ jobs:
       - name: Generate README from committed template and fragments
         run: |
           cp README.adoc "$RUNNER_TEMP/committed-readme.adoc"
-          python3 tests2features tests --standalone --no-source-links
+          python3 tests2features tests --standalone --no-source-links --no-revision
       - name: Fail on drift between committed README and generator
         run: |
           diff <(sed '/^Revision:/d' "$RUNNER_TEMP/committed-readme.adoc") \
