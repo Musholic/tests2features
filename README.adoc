@@ -36,7 +36,7 @@ Directories are walked recursively and globs expanded
   `.git` and `target` are pruned, and language is chosen by
   extension.
 
-* Directories, globs, and direct files expand to one sorted, deduplicated list of `.rs` and `.py` paths, pruning `.git` and `target`.footnote:[`tests/test_discovery.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_discovery.py#L13[L13]]
+* Directories, globs, and direct files expand to one sorted, deduplicated list of `.rs` and `.py` paths, pruning `.git` and `target`.
 
 === Snippets in Python descriptions
 
@@ -46,7 +46,7 @@ Example:
       print("hi")
   ```
 
-* A Python case.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L99[L99]]
+* A Python case.
 
 ==== Run the generator
 
@@ -56,32 +56,32 @@ A single `tests2features` invocation with positional inputs
   writes nothing on failure, and `--base-url` makes footnote tests
   clickable.
 
-* A Rust fixture produces one header fragment and one part fragment, both golden.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L249[L249]]
-* A Python fixture produces the same fragment shape as a Rust one.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L290[L290]]
-* A Python fixture with an indented snippet inside a @desc renders it verbatim.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L308[L308]]
-* A missing template is created at the default path with every header and part include in discovery order.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L321[L321]]
-* A template missing generated includes succeeds and the includes are inserted in place on disk.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L336[L336]]
-* Created templates and in-place inserts separate every include with a blank line.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L368[L368]]
-* A stale include and a duplicated include each fail the run.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L415[L415]]
-* Validation errors are sorted by path then line on stderr, and nothing is written.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L434[L434]]
-* A run with no features succeeds and writes no fragments, only the template.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L450[L450]]
-* `--base-url` turns footnote entries inside a part into links to source lines.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L462[L462]]
-* Duplicate test names in one file keep both backings: one bullet lists both in its footnote.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L481[L481]]
-* A top-level topic description defined on a second file still counts for the shared header.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L493[L493]]
-* Nested topic headings repeat across parts when files share a sub-topic.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L515[L515]]
-* A zero-feature run creates the default template as a header-only skeleton.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L544[L544]]
-* `--embed-source` links backings inline as numbered anchor links.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L556[L556]]
-* `--embed-source` writes a test sources appendix and appends its include last.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L579[L579]]
-* Duplicate test names in one file keep distinct ranges and anchors for both backings.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L602[L602]]
-* The appendix include is inserted after existing includes in an in-place template.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L629[L629]]
-* The revision stamp fragment carries the git describe output on its Revision line.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L651[L651]]
-* A rerun deletes the generated directory's contents before writing, so stale fragments do not survive.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L680[L680]]
-* `--standalone` with no path flattens the template into a self-contained README.adoc at the repo root.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L700[L700]]
-* `--standalone <PATH>` writes the flattened file to the given path instead.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L722[L722]]
-* `--no-source-links` keeps prose and bullets but drops footnotes and anchor links.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L737[L737]]
-* `--no-source-links` together with `--embed-source` fails with a clear error.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L759[L759]]
-* `--output-dir` defaults to docs, and the removed --template-output flag is rejected.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L772[L772]]
-* The committed template lists the four reader-order topics in journey order, and the first header fragment carries the shell prose.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L801[L801]]
+* A Rust fixture produces one header fragment and one part fragment, both golden.
+* A Python fixture produces the same fragment shape as a Rust one.
+* A Python fixture with an indented snippet inside a @desc renders it verbatim.
+* A missing template is created at the default path with every header and part include in discovery order.
+* A template missing generated includes succeeds and the includes are inserted in place on disk.
+* Created templates and in-place inserts separate every include with a blank line.
+* A stale include and a duplicated include each fail the run.
+* Validation errors are sorted by path then line on stderr, and nothing is written.
+* A run with no features succeeds and writes no fragments, only the template.
+* `--base-url` turns footnote entries inside a part into links to source lines.
+* Duplicate test names in one file keep both backings: one bullet lists both in its footnote.
+* A top-level topic description defined on a second file still counts for the shared header.
+* Nested topic headings repeat across parts when files share a sub-topic.
+* A zero-feature run creates the default template as a header-only skeleton.
+* `--embed-source` links backings inline as numbered anchor links.
+* `--embed-source` writes a test sources appendix and appends its include last.
+* Duplicate test names in one file keep distinct ranges and anchors for both backings.
+* The appendix include is inserted after existing includes in an in-place template.
+* The revision stamp fragment carries the git describe output on its Revision line.
+* A rerun deletes the generated directory's contents before writing, so stale fragments do not survive.
+* `--standalone` with no path flattens the template into a self-contained README.adoc at the repo root.
+* `--standalone <PATH>` writes the flattened file to the given path instead.
+* `--no-source-links` keeps prose and bullets but drops footnotes and anchor links.
+* `--no-source-links` together with `--embed-source` fails with a clear error.
+* `--output-dir` defaults to docs, and the removed --template-output flag is rejected.
+* The committed template lists the four reader-order topics in journey order, and the first header fragment carries the shell prose.
 
 ===== Verbatim descriptions
 
@@ -89,7 +89,7 @@ A multi-line `@desc` keeps its raw comment text — newlines and
   fenced snippets intact — from the `@desc` line to the next
   annotation, and a file-header intro uses the same mechanism.
 
-* A multi-line @desc with a snippet renders verbatim, a header intro is verbatim, and @case continuations still join with one space.footnote:[`tests/test_integration.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py#L271[L271]]
+* A multi-line @desc with a snippet renders verbatim, a header intro is verbatim, and @case continuations still join with one space.
 
 == Annotating Tests
 
@@ -107,11 +107,11 @@ Rust tests are annotated with `//!` file headers and `///`
   file`. Long text continues across consecutive comment lines, and
   a repeated `@topic` title reuses the file's existing topic.
 
-* Long annotation text continues across consecutive comment lines, joined with a single space.footnote:[`tests/test_parsing.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_parsing.py#L17[L17]]
-* Plain prose inside a block is ignored, and repeating a tag replaces the earlier value — the last tag wins.footnote:[`tests/test_parsing.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_parsing.py#L39[L39]]
-* Blocks are recorded in line order, each with the start line of its comment run.footnote:[`tests/test_parsing.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_parsing.py#L48[L48]]
-* A `///` run with no `@tag` is ignored, not recorded as a test.footnote:[`tests/test_parsing.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_parsing.py#L64[L64]]
-* The first `//!` run is the file header; later `//!` runs are ignored.footnote:[`tests/test_parsing.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_parsing.py#L78[L78]]
+* Long annotation text continues across consecutive comment lines, joined with a single space.
+* Plain prose inside a block is ignored, and repeating a tag replaces the earlier value — the last tag wins.
+* Blocks are recorded in line order, each with the start line of its comment run.
+* A `///` run with no `@tag` is ignored, not recorded as a test.
+* The first `//!` run is the file header; later `//!` runs are ignored.
 
 ==== Annotate Python tests
 
@@ -122,11 +122,11 @@ Python tests use `#` comment blocks, at module level or
   `# @topic Files`), and each later `#` block adds to the chain.
   The same continuation rules as Rust apply.
 
-* The first `#` run is the file header and later blocks become tests, in line order.footnote:[`tests/test_parsing.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_parsing.py#L96[L96]]
-* `#` blocks inside classes are recognised, not only at module level.footnote:[`tests/test_parsing.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_parsing.py#L125[L125]]
-* Python annotation text continues across consecutive `#` lines, joined with a single space.footnote:[`tests/test_parsing.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_parsing.py#L145[L145]]
-* A header run after imports, separated from the tests, still acts as the file header.footnote:[`tests/test_parsing.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_parsing.py#L161[L161]]
-* A `#` run with no `@tag` is ignored, not recorded as a test.footnote:[`tests/test_parsing.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_parsing.py#L176[L176]]
+* The first `#` run is the file header and later blocks become tests, in line order.
+* `#` blocks inside classes are recognised, not only at module level.
+* Python annotation text continues across consecutive `#` lines, joined with a single space.
+* A header run after imports, separated from the tests, still acts as the file header.
+* A `#` run with no `@tag` is ignored, not recorded as a test.
 
 == Output & Templates
 
@@ -137,22 +137,22 @@ The committed template holds only the document header and the
 
 === Embedding test sources
 
-* Test ranges split at detected test annotation blocks.footnote:[`tests/test_appendix.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_appendix.py#L13[L13]]
+* Test ranges split at detected test annotation blocks.
 
 ==== Trimming embedded listings
 
-* Listings dedent and trim blank edges.footnote:[`tests/test_appendix.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_appendix.py#L38[L38]]
-* Zero-indent listings are left unchanged.footnote:[`tests/test_appendix.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_appendix.py#L53[L53]]
+* Listings dedent and trim blank edges.
+* Zero-indent listings are left unchanged.
 
 === Slugifying topic titles
 
-* Topic titles slugify to directory names: lowercase, hyphens for spaces, punctuation dropped.footnote:[`tests/test_template.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_template.py#L32[L32]]
+* Topic titles slugify to directory names: lowercase, hyphens for spaces, punctuation dropped.
 
 ==== Inserting missing includes
 
-* A missing include of an existing category lands after that category's last include.footnote:[`tests/test_template.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_template.py#L44[L44]]
-* A brand-new category falls back to after the last include overall.footnote:[`tests/test_template.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_template.py#L52[L52]]
-* A template with no includes falls back to the end of the document.footnote:[`tests/test_template.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_template.py#L59[L59]]
+* A missing include of an existing category lands after that category's last include.
+* A brand-new category falls back to after the last include overall.
+* A template with no includes falls back to the end of the document.
 
 == Validation
 
@@ -168,15 +168,15 @@ The vocabulary is exactly `@topic`, `@desc`, and `@case`; any
   the test's line, and conflicting `@desc` values are reported at
   the later occurrence.
 
-* A `@case` with no `@topic` in scope fails at the block's line.footnote:[`tests/test_validation.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_validation.py#L21[L21]]
-* A `@desc` with no `@topic` in scope fails at the block's line.footnote:[`tests/test_validation.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_validation.py#L37[L37]]
-* An unknown tag fails at the block's line.footnote:[`tests/test_validation.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_validation.py#L47[L47]]
-* A header `@case` with no `@topic` in scope fails at the header's line.footnote:[`tests/test_validation.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_validation.py#L59[L59]]
-* A topic's `@desc` defined twice with different text fails at the later block.footnote:[`tests/test_validation.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_validation.py#L71[L71]]
-* Descs differing in internal whitespace conflict at the later block.footnote:[`tests/test_validation.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_validation.py#L83[L83]]
-* A desc differing only in leading whitespace after the tag does not conflict.footnote:[`tests/test_validation.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_validation.py#L95[L95]]
-* Two files' intro texts for the same top-level topic conflict at the later file.footnote:[`tests/test_validation.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_validation.py#L104[L104]]
-* A repeated `@topic` title reuses the file's topic, so its `@desc` is not a second occurrence.footnote:[`tests/test_validation.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_validation.py#L119[L119]]
-* A nested topic's `@desc` describes that topic, not its parent.footnote:[`tests/test_validation.py`: link:https://github.com/Musholic/tests2features/blob/master/tests/test_validation.py#L128[L128]]
+* A `@case` with no `@topic` in scope fails at the block's line.
+* A `@desc` with no `@topic` in scope fails at the block's line.
+* An unknown tag fails at the block's line.
+* A header `@case` with no `@topic` in scope fails at the header's line.
+* A topic's `@desc` defined twice with different text fails at the later block.
+* Descs differing in internal whitespace conflict at the later block.
+* A desc differing only in leading whitespace after the tag does not conflict.
+* Two files' intro texts for the same top-level topic conflict at the later file.
+* A repeated `@topic` title reuses the file's topic, so its `@desc` is not a second occurrence.
+* A nested topic's `@desc` describes that topic, not its parent.
 
-Revision: 8d69b26
+Revision: 53df29e
