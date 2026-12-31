@@ -5,19 +5,25 @@
 // The generator updates this file in place, adding missing
 // includes; your reordering is preserved.
 
-include::generated/generating-the-catalog/header.adoc[]
+include::generated/cli-usage/header.adoc[]
 
-include::generated/generating-the-catalog/tests/test_discovery.adoc[]
+include::generated/cli-usage/tests/test_discovery.adoc[]
 
-include::generated/generating-the-catalog/tests/test_integration.adoc[]
+include::generated/cli-usage/tests/test_integration.adoc[]
 
 include::generated/annotating-tests/header.adoc[]
 
 include::generated/annotating-tests/tests/test_parsing.adoc[]
 
-include::generated/trusting-the-catalog/header.adoc[]
+include::generated/output-templates/header.adoc[]
 
-include::generated/trusting-the-catalog/tests/test_validation.adoc[]
+include::generated/output-templates/tests/test_appendix.adoc[]
+
+include::generated/output-templates/tests/test_template.adoc[]
+
+include::generated/validation/header.adoc[]
+
+include::generated/validation/tests/test_validation.adoc[]
 
 include::generated/test-sources.adoc[]
 

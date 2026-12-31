@@ -1,0 +1,9 @@
+=== Slugifying topic titles
+
+* Topic titles slugify to directory names: lowercase, hyphens for spaces, punctuation dropped.link:#src-tests-test_template.py-32[✓]
+
+==== Inserting missing includes
+
+* A missing include of an existing category lands after that category's last include.link:#src-tests-test_template.py-44[✓]
+* A brand-new category falls back to after the last include overall.link:#src-tests-test_template.py-52[✓]
+* A template with no includes falls back to the end of the document.link:#src-tests-test_template.py-59[✓]

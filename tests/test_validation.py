@@ -1,4 +1,4 @@
-# @topic Trusting the catalog
+# @topic Validation
 # @desc Validation runs on every generation, before anything is
 #   written. Incomplete or contradictory annotations fail loudly with file
 #   and line, so a bad annotation can never silently produce a misleading

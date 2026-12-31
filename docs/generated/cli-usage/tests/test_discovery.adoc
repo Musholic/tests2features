@@ -1,0 +1,8 @@
+=== Find your test files
+
+Directories are walked recursively and globs expanded
+  for `.rs` and `.py` files. Results are sorted and deduplicated,
+  `.git` and `target` are pruned, and language is chosen by
+  extension.
+
+* Directories, globs, and direct files expand to one sorted, deduplicated list of `.rs` and `.py` paths, pruning `.git` and `target`.link:#src-tests-test_discovery.py-13[✓]

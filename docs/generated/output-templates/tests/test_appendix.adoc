@@ -1,0 +1,8 @@
+=== Embedding test sources
+
+* Test ranges split at detected test annotation blocks.link:#src-tests-test_appendix.py-13[✓]
+
+==== Trimming embedded listings
+
+* Listings dedent and trim blank edges.link:#src-tests-test_appendix.py-38[✓]
+* Zero-indent listings are left unchanged.link:#src-tests-test_appendix.py-53[✓]

@@ -1,15 +1,36 @@
-# @topic Generating the catalog
-# @desc One small command turns a tree of annotated tests into
-#   AsciiDoc fragments and a template. Point it at directories, globs, or
-#   single files; it finds Rust and Python tests, validates, and writes
-#   header and part fragments under an output directory — or nothing, if
-#   anything is wrong.
+# @topic CLI & Usage
+# @desc tests2features generates a living AsciiDoc feature catalog
+#   directly from annotated Rust and Python tests — without executing
+#   your test suite. Point it at directories, globs, or single files; it
+#   finds Rust and Python tests, validates, and writes header and part
+#   fragments under an output directory — or nothing, if anything is
+#   wrong. See the live feature catalog, which `tests2features` generates
+#   from its own test suite.
+#
+# == Quickstart
+#
+# Annotate your tests with `@topic`, `@desc`, and `@case`, then point
+# `tests2features` at your test directory:
+#
+# [source,sh]
+# ----
+# ./tests2features tests
+# ----
+#
+# By default, this writes AsciiDoc topic fragments into `docs/generated/`,
+# stamps `docs/revision.adoc`, and creates `docs/template.adoc` combining
+# everything into a single document.
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from tests2features.template import parse_includes
+
 FIXTURE = """//! @topic Server lifecycle and configuration
 //! @desc When the server stops, it cleanly unmounts all active FUSE
 ///   volumes so mount points are not left stale on the host filesystem.
@@ -247,7 +268,7 @@ class TestIntegration(unittest.TestCase):
                 FUSE_PART_GOLDEN.encode("utf-8"),
             )
 
-    # @topic Run the generator
+    # @topic Verbatim descriptions
     # @desc A multi-line `@desc` keeps its raw comment text — newlines and
     #   fenced snippets intact — from the `@desc` line to the next
     #   annotation, and a file-header intro uses the same mechanism.
@@ -776,6 +797,25 @@ class TestIntegration(unittest.TestCase):
             )
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("unrecognized arguments", result.stderr)
+
+    # @topic Run the generator
+    # @case The committed template lists the four reader-order topics in journey order, and the first header fragment carries the shell prose
+    def test_committed_catalog_is_reader_ordered_with_shell_prose_first(self):
+        root = Path(__file__).resolve().parents[1]
+        includes = parse_includes(
+            (root / "docs" / "template.adoc").read_text(encoding="utf-8")
+        )
+        headers = [i for i in includes if i.endswith("/header.adoc")]
+        self.assertEqual(headers, [
+            "generated/cli-usage/header.adoc",
+            "generated/annotating-tests/header.adoc",
+            "generated/output-templates/header.adoc",
+            "generated/validation/header.adoc",
+        ])
+        first = (root / "docs" / headers[0]).read_text(encoding="utf-8")
+        self.assertTrue(first.startswith("== CLI & Usage\n\n"))
+        self.assertIn("./tests2features tests", first)
+        self.assertIn("== Quickstart", first)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-# @topic Annotating tests
+# @topic Annotating Tests
 # @desc Documentation lives next to the tests that prove it. Write a
 #   short annotation block above a test — in Rust or Python — and the
 #   generator turns it into catalog prose, without a separate manual to

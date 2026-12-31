@@ -1,10 +1,79 @@
 == Test sources
 
+=== tests/test_appendix.py
+
+link:https://github.com/Musholic/tests2features/blob/master/tests/test_appendix.py[tests/test_appendix.py]
+
+[[src-tests-test_appendix.py-13]]
+[source,python]
+----
+    # @topic Embedding test sources
+    # @case Test ranges split at detected test annotation blocks
+    def test_ranges_split_at_detected_test_annotation_blocks(self):
+        text = (
+            "/// @case A\n"
+            "#[test]\n"
+            "fn a() {}\n"
+            "\n"
+            "fn helper() {}\n"     # unannotated code stays with test a
+            "/// @topic B\n"     # detected, non-backing test b starts
+            "#[test]\n"
+            "fn b() {}\n"
+            "/// @case C\n"        # last test c starts
+            "#[test]\n"
+            "fn c() {}\n"
+        )
+        parsed = rust.parse(text)
+        ranges = appendix.test_ranges(text.splitlines(), parsed)
+        self.assertEqual(
+            [(t.block_line, start, end) for t, start, end in ranges],
+            [(1, 1, 5), (6, 6, 8), (9, 9, 11)],
+        )
+
+
+class TestTrimListing(unittest.TestCase):
+----
+
+[[src-tests-test_appendix.py-38]]
+[source,python]
+----
+# @topic Trimming embedded listings
+# @case Listings dedent and trim blank edges
+def test_trim_listing_dedents_and_trims_blank_edges(self):
+    lines = [
+        "    /// @case A",
+        "    #[test]",
+        "    fn a() {}",
+        "    fn helper() {}",
+        "",
+    ]
+    self.assertEqual(
+        appendix.trim_listing(lines),
+        "/// @case A\n#[test]\nfn a() {}\nfn helper() {}",
+    )
+----
+
+[[src-tests-test_appendix.py-53]]
+[source,python]
+----
+    # @case Zero-indent listings are left unchanged
+    def test_trim_listing_leaves_zero_indent_unchanged(self):
+        lines = ["/// @case A", "#[test]", "fn a() {}"]
+        self.assertEqual(
+            appendix.trim_listing(lines),
+            "/// @case A\n#[test]\nfn a() {}",
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
+----
+
 === tests/test_discovery.py
 
 link:https://github.com/Musholic/tests2features/blob/master/tests/test_discovery.py[tests/test_discovery.py]
 
-[[src-tests-test_discovery.py-18]]
+[[src-tests-test_discovery.py-13]]
 [source,python]
 ----
 # @topic Find your test files
@@ -39,7 +108,161 @@ def test_recursive_prune_sorted_dedupe_and_glob(self):
 
 link:https://github.com/Musholic/tests2features/blob/master/tests/test_integration.py[tests/test_integration.py]
 
-[[src-tests-test_integration.py-181]]
+[[src-tests-test_integration.py-99]]
+[source,python]
+----
+# @topic Snippets in Python descriptions
+# @desc Example:
+#   ```python
+#   def greet():
+#       print("hi")
+#   ```
+# @case A Python case
+def test_greet():
+    pass
+"""
+PY_VERBATIM_PART_GOLDEN = (
+    "=== Snippets in Python descriptions\n\n"
+    "Example:\n"
+    "  ```python\n"
+    "  def greet():\n"
+    "      print(\"hi\")\n"
+    "  ```\n\n"
+    "* A Python case.footnote:[`tests/py_verbatim.py`: L3]\n"
+)
+VERBATIM_FIXTURE = """//! @topic Verbatim descriptions
+//! @desc Intro paragraph one.
+//!
+//! Intro paragraph two.
+
+/// @topic Snippets in descriptions
+/// @desc Example:
+/// ```rust
+/// fn main() {}
+/// ```
+/// @case A case continuing
+///   across two lines
+#[test]
+fn test_verbatim() { /* ... */ }
+"""
+VERBATIM_HEADER_GOLDEN = (
+    "== Verbatim descriptions\n\nIntro paragraph one.\n\nIntro paragraph two.\n"
+)
+VERBATIM_PART_GOLDEN = (
+    "=== Snippets in descriptions\n\n"
+    "Example:\n```rust\nfn main() {}\n```\n\n"
+    "* A case continuing across two lines.footnote:[`tests/verbatim.rs`: L6]\n"
+)
+DUPLICATE_NAME_FIXTURE = """//! @topic Duplicate backings
+
+/// @topic A feature backed by the same test name twice
+/// @desc Both same-name backings are kept and listed in one footnote.
+/// @case Repeated backing
+#[test]
+fn test_same_name() { /* ... */ }
+
+/// @case Repeated backing
+#[test]
+fn test_same_name() { /* ... */ }
+"""
+DUPLICATE_NAME_PART_GOLDEN = """=== A feature backed by the same test name twice
+
+Both same-name backings are kept and listed in one footnote.
+
+* Repeated backing.footnote:[`tests/duplicate_name.rs`: L3; `tests/duplicate_name.rs`: L9]
+"""
+ZERO_FEATURE_TEMPLATE_GOLDEN = (
+    "= Feature catalog\n:toc:\n:source-highlighter: highlight.js\n\n"
+    "// The generator updates this file in place, adding missing\n"
+    "// includes; your reordering is preserved.\n\n"
+)
+PY_PART_GOLDEN = """=== Python annotation parsing
+
+Python files are parsed for # annotation blocks so the
+  catalog covers Python suites as well as Rust ones.
+
+* Module-level tests are recognised.footnote:[`tests/py_annotations.py`: L7]
+* Class methods are recognised.footnote:[`tests/py_annotations.py`: L16]
+"""
+TEMPLATE_GOLDEN = """= Feature catalog
+:toc:
+:source-highlighter: highlight.js
+
+// The generator updates this file in place, adding missing
+// includes; your reordering is preserved.
+
+include::generated/fuse-filesystem/header.adoc[]
+
+include::generated/fuse-filesystem/tests/fuse_integration.adoc[]
+
+include::generated/server-lifecycle-and-configuration/header.adoc[]
+
+include::generated/server-lifecycle-and-configuration/tests/server_shutdown.adoc[]
+"""
+EMBED_APPENDIX_GOLDEN = """== Test sources
+
+=== tests/fuse_integration.rs
+
+link:https://example.com/repo/tests/fuse_integration.rs[tests/fuse_integration.rs]
+
+[[src-tests-fuse_integration.rs-4]]
+[source,rust]
+----
+/// @topic Read and write files through the FUSE mount
+/// @desc Clients can read existing files and write new data through
+///   the local FUSE mount point across both Btrfs and Zfs storage backends.
+/// @case Read files through the FUSE mount
+#[test]
+fn test_read() { /* ... */ }
+----
+
+[[src-tests-fuse_integration.rs-11]]
+[source,rust]
+----
+/// @topic Read and write files through the FUSE mount
+/// @case Write a file through the FUSE mount
+#[test]
+fn test_fuse_write() { /* ... */ }
+----
+
+[[src-tests-fuse_integration.rs-16]]
+[source,rust]
+----
+/// @topic Cross-server file visibility and appending
+/// @desc Changes written through one server are immediately visible to
+///   other servers serving the same volume, allowing multi-node collaboration.
+/// @case A file written via server 1 is readable from server 2
+#[test]
+fn test_fuse_write_server1_then_read_server2() { /* ... */ }
+----
+
+[[src-tests-fuse_integration.rs-23]]
+[source,rust]
+----
+/// @topic Cross-server file visibility and appending
+/// @case A file written via server 1 can be appended to from server 2
+#[test]
+fn test_fuse_write_server1_then_append_server2() { /* ... */ }
+----
+"""
+
+
+class TestIntegration(unittest.TestCase):
+    def _run(self, tmp, files, extra=()):
+        fixture_dir = Path(tmp) / "tests"
+        fixture_dir.mkdir(exist_ok=True)
+        for name, content in files.items():
+            (fixture_dir / name).write_text(content, encoding="utf-8")
+        return subprocess.run(
+            [str(ROOT / "tests2features"), "tests", *extra,
+             "--output-dir", "fragments"],
+            cwd=tmp,
+            capture_output=True,
+            text=True,
+        )
+----
+
+[[src-tests-test_integration.py-249]]
 [source,python]
 ----
 # @topic Run the generator
@@ -65,7 +288,30 @@ def test_fuse_fixture_fragments_golden(self):
         )
 ----
 
-[[src-tests-test_integration.py-203]]
+[[src-tests-test_integration.py-271]]
+[source,python]
+----
+# @topic Verbatim descriptions
+# @desc A multi-line `@desc` keeps its raw comment text — newlines and
+#   fenced snippets intact — from the `@desc` line to the next
+#   annotation, and a file-header intro uses the same mechanism.
+# @case A multi-line @desc with a snippet renders verbatim, a header intro is verbatim, and @case continuations still join with one space
+def test_multiline_desc_verbatim_and_case_joins(self):
+    with tempfile.TemporaryDirectory() as tmp:
+        result = self._run(tmp, {"verbatim.rs": VERBATIM_FIXTURE})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        base = Path(tmp) / "fragments" / "generated" / "verbatim-descriptions"
+        self.assertEqual(
+            (base / "header.adoc").read_bytes(),
+            VERBATIM_HEADER_GOLDEN.encode("utf-8"),
+        )
+        self.assertEqual(
+            (base / "tests" / "verbatim.adoc").read_bytes(),
+            VERBATIM_PART_GOLDEN.encode("utf-8"),
+        )
+----
+
+[[src-tests-test_integration.py-290]]
 [source,python]
 ----
 # @topic Run the generator
@@ -87,7 +333,24 @@ def test_python_fixture_fragment_golden(self):
         )
 ----
 
-[[src-tests-test_integration.py-221]]
+[[src-tests-test_integration.py-308]]
+[source,python]
+----
+# @topic Run the generator
+# @case A Python fixture with an indented snippet inside a @desc renders it verbatim
+def test_python_fixture_indented_snippet_desc_verbatim(self):
+    with tempfile.TemporaryDirectory() as tmp:
+        result = self._run(tmp, {"py_verbatim.py": PY_VERBATIM_FIXTURE})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+        part = (
+            Path(tmp) / "fragments" / "generated"
+            / "python-verbatim-descriptions" / "tests" / "py_verbatim.adoc"
+        ).read_bytes()
+        self.assertEqual(part, PY_VERBATIM_PART_GOLDEN.encode("utf-8"))
+----
+
+[[src-tests-test_integration.py-321]]
 [source,python]
 ----
 # @topic Run the generator
@@ -106,7 +369,7 @@ def test_template_created_at_default_path(self):
         )
 ----
 
-[[src-tests-test_integration.py-236]]
+[[src-tests-test_integration.py-336]]
 [source,python]
 ----
 # @topic Run the generator
@@ -142,7 +405,7 @@ def test_missing_includes_inserted_in_place(self):
         self.assertTrue((Path(tmp) / "fragments").exists())
 ----
 
-[[src-tests-test_integration.py-268]]
+[[src-tests-test_integration.py-368]]
 [source,python]
 ----
 # @topic Run the generator
@@ -193,7 +456,7 @@ def test_includes_separated_by_blank_lines(self):
                 self.assertEqual(inserted_lines[idx - 1], "")
 ----
 
-[[src-tests-test_integration.py-315]]
+[[src-tests-test_integration.py-415]]
 [source,python]
 ----
 # @topic Run the generator
@@ -216,7 +479,7 @@ def test_template_stale_and_duplicate_includes_fail(self):
         self.assertFalse((Path(tmp) / "fragments").exists())
 ----
 
-[[src-tests-test_integration.py-334]]
+[[src-tests-test_integration.py-434]]
 [source,python]
 ----
 # @topic Run the generator
@@ -236,7 +499,7 @@ def test_validation_failure_sorted_and_no_output(self):
         self.assertFalse((Path(tmp) / "fragments").exists())
 ----
 
-[[src-tests-test_integration.py-350]]
+[[src-tests-test_integration.py-450]]
 [source,python]
 ----
 # @topic Run the generator
@@ -252,7 +515,7 @@ def test_zero_features_writes_nothing(self):
         )
 ----
 
-[[src-tests-test_integration.py-362]]
+[[src-tests-test_integration.py-462]]
 [source,python]
 ----
 # @topic Run the generator
@@ -275,7 +538,7 @@ def test_base_url_inside_part(self):
         )
 ----
 
-[[src-tests-test_integration.py-381]]
+[[src-tests-test_integration.py-481]]
 [source,python]
 ----
 # @topic Run the generator
@@ -291,7 +554,7 @@ def test_duplicate_test_names_keep_both_backings_in_one_footnote(self):
         self.assertEqual(part, DUPLICATE_NAME_PART_GOLDEN.encode("utf-8"))
 ----
 
-[[src-tests-test_integration.py-393]]
+[[src-tests-test_integration.py-493]]
 [source,python]
 ----
 # @topic Run the generator
@@ -317,7 +580,7 @@ def test_topic_desc_on_second_file_counts_for_header(self):
         )
 ----
 
-[[src-tests-test_integration.py-415]]
+[[src-tests-test_integration.py-515]]
 [source,python]
 ----
 # @topic Run the generator
@@ -350,7 +613,7 @@ def test_nested_topic_headings_repeat_across_parts(self):
         )
 ----
 
-[[src-tests-test_integration.py-444]]
+[[src-tests-test_integration.py-544]]
 [source,python]
 ----
 # @topic Run the generator
@@ -366,7 +629,7 @@ def test_zero_features_template_skeleton(self):
         )
 ----
 
-[[src-tests-test_integration.py-456]]
+[[src-tests-test_integration.py-556]]
 [source,python]
 ----
 # @topic Run the generator
@@ -393,7 +656,7 @@ def test_embed_source_links_are_inline_check_mark_anchor_links(self):
         self.assertNotIn("]", part.replace("[✓]", ""))
 ----
 
-[[src-tests-test_integration.py-479]]
+[[src-tests-test_integration.py-579]]
 [source,python]
 ----
 # @topic Run the generator
@@ -420,7 +683,7 @@ def test_embed_source_appendix_fragment_and_template_include(self):
         )
 ----
 
-[[src-tests-test_integration.py-502]]
+[[src-tests-test_integration.py-602]]
 [source,python]
 ----
 # @topic Run the generator
@@ -451,7 +714,7 @@ def test_embed_source_duplicate_names_keep_distinct_ranges(self):
         self.assertIn("/* second */", appendix)
 ----
 
-[[src-tests-test_integration.py-529]]
+[[src-tests-test_integration.py-629]]
 [source,python]
 ----
 # @topic Run the generator
@@ -477,7 +740,7 @@ def test_embed_source_appendix_include_inserted_after_existing(self):
         self.assertEqual(includes[-1], "fragments/generated/test-sources.adoc")
 ----
 
-[[src-tests-test_integration.py-551]]
+[[src-tests-test_integration.py-651]]
 [source,python]
 ----
 # @topic Run the generator
@@ -510,7 +773,7 @@ def test_revision_stamp_fragment(self):
         self.assertEqual(stamp, "Revision: %s\n" % describe)
 ----
 
-[[src-tests-test_integration.py-580]]
+[[src-tests-test_integration.py-680]]
 [source,python]
 ----
 # @topic Run the generator
@@ -534,37 +797,148 @@ def test_rerun_clears_generated_directory(self):
         )
 ----
 
-[[src-tests-test_integration.py-600]]
+[[src-tests-test_integration.py-700]]
+[source,python]
+----
+# @topic Run the generator
+# @case `--standalone` with no path flattens the template into a self-contained README.adoc at the repo root
+def test_standalone_default_path_writes_self_contained_readme(self):
+    with tempfile.TemporaryDirectory() as tmp:
+        result = self._run(
+            tmp, {"fuse_integration.rs": FUSE_FIXTURE}, extra=["--standalone"]
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        readme = (Path(tmp) / "README.adoc").read_text(encoding="utf-8")
+        self.assertNotIn("include::", readme)
+        self.assertIn("== FUSE filesystem", readme)
+        self.assertIn(
+            "Clients mount remote volumes locally and access them with "
+            "standard filesystem operations.",
+            readme,
+        )
+        self.assertIn(
+            "* Read files through the FUSE mount.footnote:["
+            "`tests/fuse_integration.rs`: L4]",
+            readme,
+        )
+----
+
+[[src-tests-test_integration.py-722]]
+[source,python]
+----
+# @topic Run the generator
+# @case `--standalone <PATH>` writes the flattened file to the given path instead
+def test_standalone_custom_path_overrides_default(self):
+    with tempfile.TemporaryDirectory() as tmp:
+        result = self._run(
+            tmp,
+            {"fuse_integration.rs": FUSE_FIXTURE},
+            extra=["--standalone", "docs/site/readme.adoc"],
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        flattened = Path(tmp) / "docs" / "site" / "readme.adoc"
+        self.assertTrue(flattened.exists())
+        self.assertNotIn("include::", flattened.read_text(encoding="utf-8"))
+        self.assertFalse((Path(tmp) / "README.adoc").exists())
+----
+
+[[src-tests-test_integration.py-737]]
+[source,python]
+----
+# @topic Run the generator
+# @case `--no-source-links` keeps prose and bullets but drops footnotes and anchor links
+def test_no_source_links_suppresses_footnotes_and_anchor_links(self):
+    with tempfile.TemporaryDirectory() as tmp:
+        result = self._run(
+            tmp,
+            {"fuse_integration.rs": FUSE_FIXTURE},
+            extra=["--no-source-links", "--base-url", "https://example.com/repo"],
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        part = (
+            Path(tmp) / "fragments" / "generated" / "fuse-filesystem" / "tests"
+            / "fuse_integration.adoc"
+        ).read_text(encoding="utf-8")
+        self.assertIn("* Read files through the FUSE mount.\n", part)
+        self.assertIn(
+            "Clients can read existing files and write new data through",
+            part,
+        )
+        self.assertNotIn("footnote:[", part)
+        self.assertNotIn("link:", part)
+----
+
+[[src-tests-test_integration.py-759]]
+[source,python]
+----
+# @topic Run the generator
+# @case `--no-source-links` together with `--embed-source` fails with a clear error
+def test_no_source_links_with_embed_source_fails(self):
+    with tempfile.TemporaryDirectory() as tmp:
+        result = self._run(
+            tmp,
+            {"fuse_integration.rs": FUSE_FIXTURE},
+            extra=["--no-source-links", "--embed-source"],
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("--no-source-links", result.stderr)
+        self.assertIn("--embed-source", result.stderr)
+----
+
+[[src-tests-test_integration.py-772]]
+[source,python]
+----
+# @topic Run the generator
+# @case `--output-dir` defaults to docs, and the removed --template-output flag is rejected
+def test_output_dir_defaults_to_docs_and_template_output_removed(self):
+    with tempfile.TemporaryDirectory() as tmp:
+        fixture_dir = Path(tmp) / "tests"
+        fixture_dir.mkdir()
+        (fixture_dir / "fuse_integration.rs").write_text(
+            FUSE_FIXTURE, encoding="utf-8"
+        )
+        result = subprocess.run(
+            [str(ROOT / "tests2features"), "tests"],
+            cwd=tmp,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(
+            (Path(tmp) / "docs" / "generated" / "fuse-filesystem" / "header.adoc").exists()
+        )
+        self.assertTrue((Path(tmp) / "docs" / "template.adoc").exists())
+        result = subprocess.run(
+            [str(ROOT / "tests2features"), "tests", "--template-output", "x.adoc"],
+            cwd=tmp,
+            capture_output=True,
+            text=True,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("unrecognized arguments", result.stderr)
+----
+
+[[src-tests-test_integration.py-801]]
 [source,python]
 ----
     # @topic Run the generator
-    # @case `--output-dir` defaults to docs, and the removed --template-output flag is rejected
-    def test_output_dir_defaults_to_docs_and_template_output_removed(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            fixture_dir = Path(tmp) / "tests"
-            fixture_dir.mkdir()
-            (fixture_dir / "fuse_integration.rs").write_text(
-                FUSE_FIXTURE, encoding="utf-8"
-            )
-            result = subprocess.run(
-                [str(ROOT / "tests2features"), "tests"],
-                cwd=tmp,
-                capture_output=True,
-                text=True,
-            )
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertTrue(
-                (Path(tmp) / "docs" / "generated" / "fuse-filesystem" / "header.adoc").exists()
-            )
-            self.assertTrue((Path(tmp) / "docs" / "template.adoc").exists())
-            result = subprocess.run(
-                [str(ROOT / "tests2features"), "tests", "--template-output", "x.adoc"],
-                cwd=tmp,
-                capture_output=True,
-                text=True,
-            )
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("unrecognized arguments", result.stderr)
+    # @case The committed template lists the four reader-order topics in journey order, and the first header fragment carries the shell prose
+    def test_committed_catalog_is_reader_ordered_with_shell_prose_first(self):
+        root = Path(__file__).resolve().parents[1]
+        includes = parse_includes(
+            (root / "docs" / "template.adoc").read_text(encoding="utf-8")
+        )
+        headers = [i for i in includes if i.endswith("/header.adoc")]
+        self.assertEqual(headers, [
+            "generated/cli-usage/header.adoc",
+            "generated/annotating-tests/header.adoc",
+            "generated/output-templates/header.adoc",
+            "generated/validation/header.adoc",
+        ])
+        first = (root / "docs" / headers[0]).read_text(encoding="utf-8")
+        self.assertTrue(first.startswith("== CLI & Usage\n\n"))
+        self.assertIn("./tests2features tests", first)
+        self.assertIn("== Quickstart", first)
 
 
 if __name__ == "__main__":
@@ -795,6 +1169,64 @@ if __name__ == "__main__":
     unittest.main()
 ----
 
+=== tests/test_template.py
+
+link:https://github.com/Musholic/tests2features/blob/master/tests/test_template.py[tests/test_template.py]
+
+[[src-tests-test_template.py-32]]
+[source,python]
+----
+    # @topic Slugifying topic titles
+    # @case Topic titles slugify to directory names: lowercase, hyphens for spaces, punctuation dropped
+    def test_slugify(self):
+        self.assertEqual(slugify("FUSE filesystem"), "fuse-filesystem")
+        self.assertEqual(
+            slugify("Server lifecycle and configuration"),
+            "server-lifecycle-and-configuration",
+        )
+        self.assertEqual(slugify("A__B!!  C"), "a-b-c")
+
+
+class TestInsertionLines(unittest.TestCase):
+----
+
+[[src-tests-test_template.py-44]]
+[source,python]
+----
+# @topic Inserting missing includes
+# @case A missing include of an existing category lands after that category's last include
+def test_same_category_anchor_is_after_last_include_of_category(self):
+    missing = ["cat-a/part2.adoc"]
+    self.assertEqual(
+        _insertion_lines(TEMPLATE.splitlines(), EXPECTED, missing), [4]
+    )
+----
+
+[[src-tests-test_template.py-52]]
+[source,python]
+----
+# @case A brand-new category falls back to after the last include overall
+def test_new_category_falls_back_after_last_include_overall(self):
+    missing = ["cat-c/header.adoc"]
+    self.assertEqual(
+        _insertion_lines(TEMPLATE.splitlines(), EXPECTED, missing), [5]
+    )
+----
+
+[[src-tests-test_template.py-59]]
+[source,python]
+----
+    # @case A template with no includes falls back to the end of the document
+    def test_no_includes_falls_back_to_end_of_document(self):
+        lines = ["= T", ""]
+        missing = ["cat-a/header.adoc"]
+        self.assertEqual(_insertion_lines(lines, EXPECTED, missing), [2])
+
+
+if __name__ == "__main__":
+    unittest.main()
+----
+
 === tests/test_validation.py
 
 link:https://github.com/Musholic/tests2features/blob/master/tests/test_validation.py[tests/test_validation.py]
@@ -884,8 +1316,24 @@ def test_conflicting_desc_at_later_block(self):
 [[src-tests-test_validation.py-83]]
 [source,python]
 ----
-# @case Descs equal after whitespace normalisation do not conflict
-def test_desc_same_after_whitespace_normalisation(self):
+# @case Descs differing in internal whitespace conflict at the later block
+def test_desc_differing_internal_whitespace_conflicts(self):
+    errors = _validate([
+        ("a.rs",
+         "/// @topic T\n/// @desc First\n///   Second\n/// @case A\n#[test]\nfn first() {}\n"
+         "/// @topic T\n/// @desc First\n///  Second\n/// @case B\n#[test]\nfn second() {}\n"),
+    ])
+    self.assertEqual(
+        errors,
+        [("a.rs", 7, 'conflicting @desc for topic "T"')],
+    )
+----
+
+[[src-tests-test_validation.py-95]]
+[source,python]
+----
+# @case A desc differing only in leading whitespace after the tag does not conflict
+def test_desc_leading_whitespace_only_difference_does_not_conflict(self):
     errors = _validate([
         ("a.rs",
          "/// @topic T\n/// @desc First\n/// @case A\n#[test]\nfn first() {}\n"
@@ -894,7 +1342,7 @@ def test_desc_same_after_whitespace_normalisation(self):
     self.assertEqual(errors, [])
 ----
 
-[[src-tests-test_validation.py-92]]
+[[src-tests-test_validation.py-104]]
 [source,python]
 ----
 # @case Two files' intro texts for the same top-level topic conflict at the later file
@@ -913,7 +1361,7 @@ def test_conflicting_intro_across_files(self):
     )
 ----
 
-[[src-tests-test_validation.py-107]]
+[[src-tests-test_validation.py-119]]
 [source,python]
 ----
 # @case A repeated `@topic` title reuses the file's topic, so its `@desc` is not a second occurrence
@@ -926,7 +1374,7 @@ def test_repeated_topic_title_is_not_a_second_desc_occurrence(self):
     self.assertEqual(errors, [])
 ----
 
-[[src-tests-test_validation.py-116]]
+[[src-tests-test_validation.py-128]]
 [source,python]
 ----
 # @case A nested topic's `@desc` describes that topic, not its parent

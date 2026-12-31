@@ -1,0 +1,17 @@
+=== Every run validates before writing
+
+The vocabulary is exactly `@topic`, `@desc`, and `@case`; any
+  other tag fails. A `@case` with no `@topic` in scope dangles at
+  the test's line, and conflicting `@desc` values are reported at
+  the later occurrence.
+
+* A `@case` with no `@topic` in scope fails at the block's line.link:#src-tests-test_validation.py-21[✓]
+* A `@desc` with no `@topic` in scope fails at the block's line.link:#src-tests-test_validation.py-37[✓]
+* An unknown tag fails at the block's line.link:#src-tests-test_validation.py-47[✓]
+* A header `@case` with no `@topic` in scope fails at the header's line.link:#src-tests-test_validation.py-59[✓]
+* A topic's `@desc` defined twice with different text fails at the later block.link:#src-tests-test_validation.py-71[✓]
+* Descs differing in internal whitespace conflict at the later block.link:#src-tests-test_validation.py-83[✓]
+* A desc differing only in leading whitespace after the tag does not conflict.link:#src-tests-test_validation.py-95[✓]
+* Two files' intro texts for the same top-level topic conflict at the later file.link:#src-tests-test_validation.py-104[✓]
+* A repeated `@topic` title reuses the file's topic, so its `@desc` is not a second occurrence.link:#src-tests-test_validation.py-119[✓]
+* A nested topic's `@desc` describes that topic, not its parent.link:#src-tests-test_validation.py-128[✓]

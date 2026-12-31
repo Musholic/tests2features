@@ -1,3 +1,4 @@
+# @topic Output & Templates
 import sys
 import unittest
 from pathlib import Path
@@ -9,6 +10,8 @@ from tests2features.parsing import rust
 
 
 class TestTestRanges(unittest.TestCase):
+    # @topic Embedding test sources
+    # @case Test ranges split at detected test annotation blocks
     def test_ranges_split_at_detected_test_annotation_blocks(self):
         text = (
             "/// @case A\n"
@@ -32,6 +35,8 @@ class TestTestRanges(unittest.TestCase):
 
 
 class TestTrimListing(unittest.TestCase):
+    # @topic Trimming embedded listings
+    # @case Listings dedent and trim blank edges
     def test_trim_listing_dedents_and_trims_blank_edges(self):
         lines = [
             "    /// @case A",
@@ -45,6 +50,7 @@ class TestTrimListing(unittest.TestCase):
             "/// @case A\n#[test]\nfn a() {}\nfn helper() {}",
         )
 
+    # @case Zero-indent listings are left unchanged
     def test_trim_listing_leaves_zero_indent_unchanged(self):
         lines = ["/// @case A", "#[test]", "fn a() {}"]
         self.assertEqual(
