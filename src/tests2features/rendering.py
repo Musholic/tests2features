@@ -3,7 +3,9 @@
 from .appendix import anchor_for
 
 
-def _footnote(backings, base_url, embed=False):
+def _footnote(backings, base_url, embed=False, no_source_links=False):
+    if no_source_links:
+        return ""
     entries = []
     for backing in backings:
         if embed:
@@ -21,10 +23,10 @@ def _footnote(backings, base_url, embed=False):
     return joined if embed else "footnote:[%s]" % joined
 
 
-def _description_block(description, un_cased, base_url, embed=False):
+def _description_block(description, un_cased, base_url, embed=False, no_source_links=False):
     if not un_cased:
         return description
-    footnote = _footnote(un_cased, base_url, embed)
+    footnote = _footnote(un_cased, base_url, embed, no_source_links)
     if description.endswith("."):
         return description + footnote
     return description + "." + footnote
@@ -38,7 +40,7 @@ def render_header(topic, description):
     return "\n\n".join(blocks) + "\n"
 
 
-def render_part(part, base_url=None, embed=False):
+def render_part(part, base_url=None, embed=False, no_source_links=False):
     """Part fragment: one file's topic chain, in chain order.
 
     Headings repeat per part at the topic's chain depth (``===`` and
@@ -49,19 +51,21 @@ def render_part(part, base_url=None, embed=False):
     for depth, topic in enumerate(part.topics):
         if depth == 0:
             continue
-        blocks.append("%s %s" % ("=" * (depth + 2), topic.title))
+        blocks.append(
+            "%s %s" % ("=" * (depth + 2), topic.title)
+        )
         if topic.description:
             blocks.append(
                 _description_block(
-                    topic.description, topic.un_cased, base_url, embed
+                    topic.description, topic.un_cased, base_url, embed, no_source_links
                 )
             )
         elif topic.un_cased:
-            blocks.append(_footnote(topic.un_cased, base_url, embed))
+            blocks.append(_footnote(topic.un_cased, base_url, embed, no_source_links))
         bullets = [
             "* %s%s" % (
                 case if case.endswith(".") else case + ".",
-                _footnote(topic.cases[case], base_url, embed),
+                _footnote(topic.cases[case], base_url, embed, no_source_links),
             )
             for case in topic.cases  # source order
         ]

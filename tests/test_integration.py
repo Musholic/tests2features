@@ -677,6 +677,78 @@ class TestIntegration(unittest.TestCase):
             )
 
     # @topic Run the generator
+    # @case `--standalone` with no path flattens the template into a self-contained README.adoc at the repo root
+    def test_standalone_default_path_writes_self_contained_readme(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._run(
+                tmp, {"fuse_integration.rs": FUSE_FIXTURE}, extra=["--standalone"]
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            readme = (Path(tmp) / "README.adoc").read_text(encoding="utf-8")
+            self.assertNotIn("include::", readme)
+            self.assertIn("== FUSE filesystem", readme)
+            self.assertIn(
+                "Clients mount remote volumes locally and access them with "
+                "standard filesystem operations.",
+                readme,
+            )
+            self.assertIn(
+                "* Read files through the FUSE mount.footnote:["
+                "`tests/fuse_integration.rs`: L4]",
+                readme,
+            )
+
+    # @topic Run the generator
+    # @case `--standalone <PATH>` writes the flattened file to the given path instead
+    def test_standalone_custom_path_overrides_default(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._run(
+                tmp,
+                {"fuse_integration.rs": FUSE_FIXTURE},
+                extra=["--standalone", "docs/site/readme.adoc"],
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            flattened = Path(tmp) / "docs" / "site" / "readme.adoc"
+            self.assertTrue(flattened.exists())
+            self.assertNotIn("include::", flattened.read_text(encoding="utf-8"))
+            self.assertFalse((Path(tmp) / "README.adoc").exists())
+
+    # @topic Run the generator
+    # @case `--no-source-links` keeps prose and bullets but drops footnotes and anchor links
+    def test_no_source_links_suppresses_footnotes_and_anchor_links(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._run(
+                tmp,
+                {"fuse_integration.rs": FUSE_FIXTURE},
+                extra=["--no-source-links", "--base-url", "https://example.com/repo"],
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            part = (
+                Path(tmp) / "fragments" / "generated" / "fuse-filesystem" / "tests"
+                / "fuse_integration.adoc"
+            ).read_text(encoding="utf-8")
+            self.assertIn("* Read files through the FUSE mount.\n", part)
+            self.assertIn(
+                "Clients can read existing files and write new data through",
+                part,
+            )
+            self.assertNotIn("footnote:[", part)
+            self.assertNotIn("link:", part)
+
+    # @topic Run the generator
+    # @case `--no-source-links` together with `--embed-source` fails with a clear error
+    def test_no_source_links_with_embed_source_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._run(
+                tmp,
+                {"fuse_integration.rs": FUSE_FIXTURE},
+                extra=["--no-source-links", "--embed-source"],
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("--no-source-links", result.stderr)
+            self.assertIn("--embed-source", result.stderr)
+
+    # @topic Run the generator
     # @case `--output-dir` defaults to docs, and the removed --template-output flag is rejected
     def test_output_dir_defaults_to_docs_and_template_output_removed(self):
         with tempfile.TemporaryDirectory() as tmp:

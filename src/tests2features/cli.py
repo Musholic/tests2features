@@ -70,7 +70,8 @@ def _revision():
     return result.stdout.strip()
 
 
-def _fragments(topic_order, topic_descs, parts, base_url, embed=False):
+def _fragments(topic_order, topic_descs, parts, base_url, embed=False,
+               no_source_links=False):
     """(output-relative fragment path, content, topic) per header and part.
 
     Ordered by top-level topic (first-seen discovery order), header before
@@ -95,7 +96,10 @@ def _fragments(topic_order, topic_descs, parts, base_url, embed=False):
                     break
             fragments.append((
                 "generated/%s/%s.adoc" % (slug, stem),
-                rendering.render_part(part, base_url=base_url, embed=embed),
+                rendering.render_part(
+                    part, base_url=base_url, embed=embed,
+                    no_source_links=no_source_links,
+                ),
                 part.topic,
             ))
     return fragments
@@ -118,7 +122,26 @@ def main(argv=None):
         default=None,
         help="template to update in place (default: {output-dir}/template.adoc)",
     )
+    parser.add_argument(
+        "--standalone",
+        nargs="?",
+        const="README.adoc",
+        default=None,
+        metavar="PATH",
+        help="also flatten template and fragments into one self-contained file",
+    )
+    parser.add_argument(
+        "--no-source-links",
+        action="store_true",
+        help="emit prose and bullets with no footnotes, anchor links, or appendix",
+    )
     args = parser.parse_args(argv)
+    if args.no_source_links and args.embed_source:
+        print(
+            "--no-source-links cannot be combined with --embed-source",
+            file=sys.stderr,
+        )
+        return 1
     if args.base_url:
         args.base_url = args.base_url.rstrip("/")
 
@@ -141,7 +164,8 @@ def main(argv=None):
 
     topic_order, topic_descs, parts = resolution.resolve_files(parsed_files)
     fragments = _fragments(
-        topic_order, topic_descs, parts, args.base_url, args.embed_source
+        topic_order, topic_descs, parts, args.base_url, args.embed_source,
+        args.no_source_links,
     )
     if args.embed_source:
         appendix_content = _appendix_fragment(parts, parsed_files, sources, args.base_url)
@@ -202,6 +226,16 @@ def main(argv=None):
     os.makedirs(os.path.dirname(template_path) or ".", exist_ok=True)
     with open(template_path, "w", encoding="utf-8", newline="") as handle:
         handle.write(template_text)
+
+    if args.standalone:
+        contents_by_include = {
+            include: content
+            for (_path, content, _cat), include in zip(fragments, include_paths)
+        }
+        flattened = template.flatten(template_text, contents_by_include)
+        os.makedirs(os.path.dirname(args.standalone) or ".", exist_ok=True)
+        with open(args.standalone, "w", encoding="utf-8", newline="") as handle:
+            handle.write(flattened)
     return 0
 
 

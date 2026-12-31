@@ -87,6 +87,22 @@ def insert_missing_includes(template_text, expected, missing):
     return "\n".join(new_lines) + "\n"
 
 
+def flatten(template_text, contents_by_include):
+    """*template_text* with every ``include::`` line replaced by its fragment content.
+
+    *contents_by_include* maps include paths (as written in the template) to
+    fragment text; the result has no ``include::`` lines left.
+    """
+    lines = []
+    for line in template_text.splitlines():
+        match = _INCLUDE_RE.match(line)
+        if match:
+            lines.extend(contents_by_include[match.group(1)].rstrip("\n").splitlines())
+        else:
+            lines.append(line)
+    return "\n".join(lines) + "\n"
+
+
 def relative_include_paths(fragment_paths, template_path):
     """Fragment paths as includes relative to the template's directory."""
     base = os.path.dirname(os.path.abspath(template_path))
