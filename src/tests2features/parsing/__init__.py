@@ -22,6 +22,22 @@ def _verbatim(lines):
     return re.sub(r"\A\n+|\n+\Z", "", "\n".join(lines))
 
 
+def _dedent_continuations(lines):
+    """Strip the common leading indent from *lines*[1:].
+
+    The first line is the ``@desc`` body (already stripped); continuation
+    lines keep their relative indentation but lose the shared prefix, so an
+    indented comment body emits clean AsciiDoc (same idea as the embedded
+    listing dedent in :mod:`tests2features.appendix`).
+    """
+    rest = lines[1:]
+    indents = [len(line) - len(line.lstrip()) for line in rest if line.strip()]
+    if not indents:
+        return lines
+    cut = min(indents)
+    return [lines[0]] + [line[cut:] if line.strip() else line for line in rest]
+
+
 def parse_block(lines, prefix):
     """Parse one maximal run of *prefix* comment lines.
 
@@ -43,7 +59,7 @@ def parse_block(lines, prefix):
             tag = match.group(1)
             text = match.group(2).strip()
             if current == "desc":
-                result["desc"] = _verbatim(desc_lines)
+                result["desc"] = _verbatim(_dedent_continuations(desc_lines))
             if tag == "desc":
                 desc_lines = [text]
             else:
@@ -61,7 +77,7 @@ def parse_block(lines, prefix):
             else:
                 result[current] = normalize(text)
     if current == "desc":
-        result["desc"] = _verbatim(desc_lines)
+        result["desc"] = _verbatim(_dedent_continuations(desc_lines))
     return result
 
 

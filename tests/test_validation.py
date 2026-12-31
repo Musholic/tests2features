@@ -3,7 +3,9 @@
 #   written. Incomplete or contradictory annotations fail loudly with file
 #   and line, so a bad annotation can never silently produce a misleading
 #   catalog.
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -11,6 +13,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from tests2features.parsing.rust import parse as _parse_rust
 from tests2features.validation import validate_files
+from test_integration import FUSE_FIXTURE
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _run(tmp, files, extra=()):
+    fixture_dir = Path(tmp) / "tests"
+    fixture_dir.mkdir(exist_ok=True)
+    for name, content in files.items():
+        (fixture_dir / name).write_text(content, encoding="utf-8")
+    return subprocess.run(
+        [str(ROOT / "tests2features"), "tests", *extra,
+         "--output-dir", "fragments"],
+        cwd=tmp,
+        capture_output=True,
+        text=True,
+    )
 
 
 def _validate(pairs):
@@ -85,7 +104,7 @@ class TestValidation(unittest.TestCase):
         errors = _validate([
             ("a.rs",
              "/// @topic T\n/// @desc First\n///   Second\n/// @case A\n#[test]\nfn first() {}\n"
-             "/// @topic T\n/// @desc First\n///  Second\n/// @case B\n#[test]\nfn second() {}\n"),
+             "/// @topic T\n/// @desc First\n///   Se  cond\n/// @case B\n#[test]\nfn second() {}\n"),
         ])
         self.assertEqual(
             errors,
@@ -135,3 +154,47 @@ class TestValidation(unittest.TestCase):
              "#[test]\nfn second() {}\n"),
         ])
         self.assertEqual(errors, [])
+
+    # @case Validation errors are sorted by path then line on stderr, and nothing is written
+    def test_validation_failure_sorted_and_no_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = _run(tmp, {
+                "b.rs": "/// @case B\n#[test]\nfn b() {}\n",
+                "a.rs": "/// @case A\nfn helper() {}\n",
+            })
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(
+                result.stderr,
+                "tests/a.rs:1: dangling @case without a resolved topic\n"
+                "tests/b.rs:1: dangling @case without a resolved topic\n",
+            )
+            self.assertFalse((Path(tmp) / "fragments").exists())
+
+    # @case A stale include and a duplicated include each fail the run
+    def test_template_stale_and_duplicate_includes_fail(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "catalog.adoc").write_text(
+                "include::fragments/generated/fuse-filesystem/header.adoc[]\n"
+                "include::fragments/generated/fuse-filesystem/header.adoc[]\n"
+                "include::fragments/gone/header.adoc[]\n",
+                encoding="utf-8",
+            )
+            result = _run(
+                tmp, {"fuse_integration.rs": FUSE_FIXTURE},
+                extra=["--template", "catalog.adoc"],
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("template has duplicate includes:", result.stderr)
+            self.assertIn("template has stale includes:", result.stderr)
+            self.assertFalse((Path(tmp) / "fragments").exists())
+
+    # @case `--no-source-links` together with `--embed-source` fails with a clear error
+    def test_no_source_links_with_embed_source_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = _run(
+                tmp, {"fuse_integration.rs": FUSE_FIXTURE},
+                extra=["--no-source-links", "--embed-source"],
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("--no-source-links", result.stderr)
+            self.assertIn("--embed-source", result.stderr)

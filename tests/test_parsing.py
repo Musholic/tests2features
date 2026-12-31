@@ -3,44 +3,6 @@
 #   short annotation block above a test — in Rust or Python — and the
 #   generator turns it into catalog prose, without a separate manual to
 #   keep in sync.
-#
-# === Rust (`.rs`)
-#
-# Use `//!` for the file-level header and `///` doc-comment blocks above
-# individual tests. Only the first `//!` run opens the file's topic chain;
-# later `//!` blocks are ignored.
-#
-# ```rust
-# //! @topic Filesystem
-# //! @desc Safe file reading and atomic writes.
-#
-# /// @topic Reads
-# /// @desc Reading file contents into memory.
-# /// @case Reads a UTF-8 file to completion
-# #[test]
-# fn test_read_file() {
-#     // ...
-# }
-# ```
-#
-# === Python (`.py`)
-#
-# Use `#` comment blocks at module level or inside test classes. The
-# first `#` run acts as the file header, and later `#` blocks attach to
-# tests in line order.
-#
-# ```python
-# # @topic Parsing
-# # @desc Reading structured annotations from test source files.
-#
-# import unittest
-#
-# class TestParsing(unittest.TestCase):
-#     # @topic Header rules
-#     # @case Supports both module-level and class-level test blocks
-#     def test_blocks(self):
-#         pass
-# ```
 import sys
 import unittest
 from pathlib import Path
@@ -59,6 +21,20 @@ class TestParsing(unittest.TestCase):
     #   and each later `///` block adds to it, e.g. `/// @case Reads a
     #   file`. Long text continues across consecutive comment lines, and
     #   a repeated `@topic` title reuses the file's existing topic.
+    #
+    # [source,rust]
+    # ----
+    # //! @topic Filesystem
+    # //! @desc Safe file reading and atomic writes.
+    #
+    # /// @topic Reads
+    # /// @desc Reading file contents into memory.
+    # /// @case Reads a UTF-8 file to completion
+    # #[test]
+    # fn test_read_file() {
+    #     // ...
+    # }
+    # ----
     # @case Long annotation text continues across consecutive comment lines, joined with a single space
     def test_continuation_and_generic_tags(self):
         parsed = rust.parse(
@@ -129,6 +105,23 @@ class TestParsing(unittest.TestCase):
             [({"case": "B"}, 2), ({"case": "C"}, 4)],
         )
 
+    # @case Verbatim @desc continuations lose their common leading indent
+    def test_desc_continuations_dedent_to_common_indent(self):
+        block = parse_block(
+            [
+                "# @desc Example:",
+                "#   ```python",
+                "#   def greet():",
+                "#       print('hi')",
+                "#   ```",
+            ],
+            "#",
+        )
+        self.assertEqual(
+            block["desc"],
+            "Example:\n```python\ndef greet():\n    print('hi')\n```",
+        )
+
 
 class TestPythonParsing(unittest.TestCase):
     # @topic Annotate Python tests
@@ -138,6 +131,20 @@ class TestPythonParsing(unittest.TestCase):
     #   flag. The first `#` run acts as the file header (e.g.
     #   `# @topic Files`), and each later `#` block adds to the chain.
     #   The same continuation rules as Rust apply.
+    #
+    # [source,python]
+    # ----
+    # # @topic Parsing
+    # # @desc Reading structured annotations from test source files.
+    #
+    # import unittest
+    #
+    # class TestParsing(unittest.TestCase):
+    #     # @topic Header rules
+    #     # @case Supports both module-level and class-level test blocks
+    #     def test_blocks(self):
+    #         pass
+    # ----
     # @case The first `#` run is the file header and later blocks become tests, in line order
     def test_python_header_and_module_level_test(self):
         parsed = python.parse(
