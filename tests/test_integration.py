@@ -1,4 +1,18 @@
 # @topic CLI & Usage
+# @desc tests2features INPUTS... [OPTIONS]
+#
+#   --output-dir DIR      fragment output directory (default: docs)
+#   --template PATH       template to update in place
+#                         (default: <output-dir>/template.adoc)
+#   --base-url URL        base URL for footnote source links (default: none)
+#   --embed-source        embed test sources in an appendix and anchor-link
+#                         footnotes (default: off)
+#   --standalone [PATH]   also flatten template and fragments into one
+#                         self-contained file (default: README.adoc)
+#   --no-source-links     emit prose and bullets with no footnotes, anchor
+#                         links, or appendix (default: off)
+#   --no-revision         write an empty revision fragment instead of the
+#                         git describe stamp (default: off)
 import subprocess
 import sys
 import tempfile

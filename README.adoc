@@ -1,4 +1,4 @@
-= Feature catalog
+= tests2features
 :toc:
 :source-highlighter: highlight.js
 
@@ -13,10 +13,24 @@ tests2features generates a living AsciiDoc feature catalog
   wrong. See the live feature catalog, which `tests2features` generates
   from its own test suite.
 
+Published versions: link:https://musholic.github.io/tests2features/[the
+links-only catalog] and link:https://musholic.github.io/tests2features/sources/[the
+embedded-source version].
+
 == Quickstart
 
 Annotate your tests with `@topic`, `@desc`, and `@case`, then point
 `tests2features` at your test directory:
+
+[source,rust]
+----
+//! @topic Server lifecycle
+//! @desc The server shuts down cleanly when stopped.
+
+/// @case Unmounts volumes on shutdown
+#[test]
+fn test_umount_on_shutdown() { /* ... */ }
+----
 
 [source,sh]
 ----
@@ -28,6 +42,21 @@ stamps `docs/revision.adoc`, and creates `docs/template.adoc` combining
 everything into a single document.
 
 == CLI & Usage
+
+tests2features INPUTS... [OPTIONS]
+
+  --output-dir DIR      fragment output directory (default: docs)
+  --template PATH       template to update in place
+                        (default: <output-dir>/template.adoc)
+  --base-url URL        base URL for footnote source links (default: none)
+  --embed-source        embed test sources in an appendix and anchor-link
+                        footnotes (default: off)
+  --standalone [PATH]   also flatten template and fragments into one
+                        self-contained file (default: README.adoc)
+  --no-source-links     emit prose and bullets with no footnotes, anchor
+                        links, or appendix (default: off)
+  --no-revision         write an empty revision fragment instead of the
+                        git describe stamp (default: off)
 
 === Find your test files
 
