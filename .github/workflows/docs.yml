@@ -18,11 +18,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
-      - name: Generate README from committed template and fragments
-        run: |
-          cp README.adoc "$RUNNER_TEMP/committed-readme.adoc"
-          python3 tests2features tests --standalone --no-source-links --no-revision
       - name: Fail on drift between committed README and generator
         run: |
-          diff <(sed '/^Revision:/d' "$RUNNER_TEMP/committed-readme.adoc") \
-               <(sed '/^Revision:/d' README.adoc)
+          python3 tests2features tests --standalone --no-source-links --no-revision
+          git diff --exit-code -- README.adoc
