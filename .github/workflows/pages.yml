@@ -27,16 +27,18 @@ jobs:
         run: |
           python3 tests2features tests \
             --base-url https://github.com/Musholic/tests2features/blob/master
+      - name: Render links-only page
+        run: |
+          gem install asciidoctor --no-document
+          asciidoctor -D _site -o index.html docs/template.adoc
       - name: Generate embedded fragments
         run: |
           python3 tests2features tests \
             --embed-source \
             --base-url https://github.com/Musholic/tests2features/blob/master
-      - name: Render with asciidoctor
+      - name: Render sources page
         run: |
-          gem install asciidoctor --no-document
           mkdir -p _site/sources
-          asciidoctor -D _site -o index.html docs/template.adoc
           asciidoctor -D _site/sources -o index.html docs/template.adoc
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

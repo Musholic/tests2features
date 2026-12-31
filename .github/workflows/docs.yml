@@ -20,8 +20,11 @@ jobs:
           python-version: "3.x"
       - name: Generate README from committed template and fragments
         run: |
+          cp README.adoc "$RUNNER_TEMP/committed-readme.adoc"
           python3 tests2features tests \
             --base-url https://github.com/Musholic/tests2features/blob/master \
             --standalone
       - name: Fail on drift between committed README and generator
-        run: git diff --exit-code -- README.adoc
+        run: |
+          diff <(sed '/^Revision:/d' "$RUNNER_TEMP/committed-readme.adoc") \
+               <(sed '/^Revision:/d' README.adoc)
