@@ -1,25 +1,4 @@
 # @topic CLI & Usage
-# @desc tests2features generates a living AsciiDoc feature catalog
-#   directly from annotated Rust and Python tests — without executing
-#   your test suite. Point it at directories, globs, or single files; it
-#   finds Rust and Python tests, validates, and writes header and part
-#   fragments under an output directory — or nothing, if anything is
-#   wrong. See the live feature catalog, which `tests2features` generates
-#   from its own test suite.
-#
-# == Quickstart
-#
-# Annotate your tests with `@topic`, `@desc`, and `@case`, then point
-# `tests2features` at your test directory:
-#
-# [source,sh]
-# ----
-# ./tests2features tests
-# ----
-#
-# By default, this writes AsciiDoc topic fragments into `docs/generated/`,
-# stamps `docs/revision.adoc`, and creates `docs/template.adoc` combining
-# everything into a single document.
 import subprocess
 import sys
 import tempfile
@@ -815,12 +794,11 @@ class TestIntegration(unittest.TestCase):
             self.assertIn("unrecognized arguments", result.stderr)
 
     # @topic Run the generator
-    # @case The committed template lists the four reader-order topics in journey order, and the first header fragment carries the shell prose
+    # @case The committed template lists the four reader-order topics in journey order, and carries the shell prose before the includes
     def test_committed_catalog_is_reader_ordered_with_shell_prose_first(self):
         root = Path(__file__).resolve().parents[1]
-        includes = parse_includes(
-            (root / "docs" / "template.adoc").read_text(encoding="utf-8")
-        )
+        template = (root / "docs" / "template.adoc").read_text(encoding="utf-8")
+        includes = parse_includes(template)
         headers = [i for i in includes if i.endswith("/header.adoc")]
         self.assertEqual(headers, [
             "generated/cli-usage/header.adoc",
@@ -828,16 +806,8 @@ class TestIntegration(unittest.TestCase):
             "generated/output-templates/header.adoc",
             "generated/validation/header.adoc",
         ])
-        with tempfile.TemporaryDirectory() as tmp:
-            result = subprocess.run(
-                [str(ROOT / "tests2features"), "tests", "--output-dir", tmp],
-                cwd=root, capture_output=True, text=True,
-            )
-            self.assertEqual(result.returncode, 0, result.stderr)
-            first = (Path(tmp) / headers[0]).read_text(encoding="utf-8")
-        self.assertTrue(first.startswith("== CLI & Usage\n\n"))
-        self.assertIn("./tests2features tests", first)
-        self.assertIn("== Quickstart", first)
+        self.assertIn("./tests2features tests", template)
+        self.assertIn("== Quickstart", template)
 
 
 if __name__ == "__main__":
