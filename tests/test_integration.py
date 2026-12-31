@@ -55,14 +55,16 @@ Clients mount remote volumes locally and access them with standard filesystem op
 """
 FUSE_PART_GOLDEN = """=== Read and write files through the FUSE mount
 
-Clients can read existing files and write new data through the local FUSE mount point across both Btrfs and Zfs storage backends.
+Clients can read existing files and write new data through
+the local FUSE mount point across both Btrfs and Zfs storage backends.
 
 * Read files through the FUSE mount.footnote:[`tests/fuse_integration.rs`: L4]
 * Write a file through the FUSE mount.footnote:[`tests/fuse_integration.rs`: L11]
 
 ==== Cross-server file visibility and appending
 
-Changes written through one server are immediately visible to other servers serving the same volume, allowing multi-node collaboration.
+Changes written through one server are immediately visible to
+other servers serving the same volume, allowing multi-node collaboration.
 
 * A file written via server 1 is readable from server 2.footnote:[`tests/fuse_integration.rs`: L16]
 * A file written via server 1 can be appended to from server 2.footnote:[`tests/fuse_integration.rs`: L23]
@@ -70,6 +72,29 @@ Changes written through one server are immediately visible to other servers serv
 
 PY_FIXTURE = (ROOT / "tests" / "fixtures" / "python_annotations.py.txt").read_text(
     encoding="utf-8"
+)
+VERBATIM_FIXTURE = """//! @topic Verbatim descriptions
+//! @desc Intro paragraph one.
+//!
+//! Intro paragraph two.
+
+/// @topic Snippets in descriptions
+/// @desc Example:
+/// ```rust
+/// fn main() {}
+/// ```
+/// @case A case continuing
+///   across two lines
+#[test]
+fn test_verbatim() { /* ... */ }
+"""
+VERBATIM_HEADER_GOLDEN = (
+    "== Verbatim descriptions\n\nIntro paragraph one.\n\nIntro paragraph two.\n"
+)
+VERBATIM_PART_GOLDEN = (
+    "=== Snippets in descriptions\n\n"
+    "Example:\n```rust\nfn main() {}\n```\n\n"
+    "* A case continuing across two lines.footnote:[`tests/verbatim.rs`: L6]\n"
 )
 DUPLICATE_NAME_FIXTURE = """//! @topic Duplicate backings
 
@@ -96,7 +121,8 @@ ZERO_FEATURE_TEMPLATE_GOLDEN = (
 )
 PY_PART_GOLDEN = """=== Python annotation parsing
 
-Python files are parsed for # annotation blocks so the catalog covers Python suites as well as Rust ones.
+Python files are parsed for # annotation blocks so the
+catalog covers Python suites as well as Rust ones.
 
 * Module-level tests are recognised.footnote:[`tests/py_annotations.py`: L7]
 * Class methods are recognised.footnote:[`tests/py_annotations.py`: L16]
@@ -198,6 +224,25 @@ class TestIntegration(unittest.TestCase):
             self.assertEqual(
                 (base / "tests" / "fuse_integration.adoc").read_bytes(),
                 FUSE_PART_GOLDEN.encode("utf-8"),
+            )
+
+    # @topic Run the generator
+    # @desc A multi-line `@desc` keeps its raw comment text — newlines and
+    #   fenced snippets intact — from the `@desc` line to the next
+    #   annotation, and a file-header intro uses the same mechanism.
+    # @case A multi-line @desc with a snippet renders verbatim, a header intro is verbatim, and @case continuations still join with one space
+    def test_multiline_desc_verbatim_and_case_joins(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._run(tmp, {"verbatim.rs": VERBATIM_FIXTURE})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            base = Path(tmp) / "fragments" / "generated" / "verbatim-descriptions"
+            self.assertEqual(
+                (base / "header.adoc").read_bytes(),
+                VERBATIM_HEADER_GOLDEN.encode("utf-8"),
+            )
+            self.assertEqual(
+                (base / "tests" / "verbatim.adoc").read_bytes(),
+                VERBATIM_PART_GOLDEN.encode("utf-8"),
             )
 
     # @topic Run the generator

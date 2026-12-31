@@ -17,31 +17,56 @@ def _strip_comment(line, prefix):
     return stripped[len(prefix):]
 
 
+def _verbatim(lines):
+    """Join raw *lines* with newlines, trimming leading/trailing blanks."""
+    while lines and not lines[0]:
+        lines.pop(0)
+    while lines and not lines[-1]:
+        lines.pop()
+    return "\n".join(lines)
+
+
 def parse_block(lines, prefix):
     """Parse one maximal run of *prefix* comment lines.
 
-    A line with no ``@tag`` continues the previous tag (joined with a
-    single space); prose with no preceding tag is ignored. A repeated
-    tag replaces the earlier value (last tag wins).
+    A line with no ``@tag`` continues the previous tag; prose with no
+    preceding tag is ignored. A repeated tag replaces the earlier value
+    (last tag wins). ``@desc`` continuations are verbatim — raw comment
+    text joined by newlines, blank lines kept as paragraph breaks —
+    while every other tag joins continuations with a single space.
     """
     result = {}
     current = None
+    desc_lines = []
     for line in lines:
         rest = _strip_comment(line, prefix)
         if rest is None:
             continue
         rest = rest.strip()
         if not rest:
+            if current == "desc":
+                desc_lines.append("")
             continue
         match = _TAG_RE.match(rest)
         if match:
-            current = match.group(1)
-            result[current] = normalize(match.group(2))
+            tag = match.group(1)
+            text = match.group(2).strip()
+            if current == "desc":
+                result["desc"] = _verbatim(desc_lines)
+            if tag == "desc":
+                desc_lines = [text]
+            else:
+                result[tag] = normalize(text)
+            current = tag
+        elif current == "desc":
+            desc_lines.append(rest)
         elif current is not None:
             if result[current]:
                 result[current] = normalize(result[current] + " " + rest)
             else:
                 result[current] = normalize(rest)
+    if current == "desc":
+        result["desc"] = _verbatim(desc_lines)
     return result
 
 

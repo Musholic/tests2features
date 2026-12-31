@@ -59,7 +59,7 @@ def validate_files(parsed_files):
         def _check_desc(ann, line):
             if not ann.get("desc"):
                 return
-            desc = normalize(ann["desc"])
+            desc = ann["desc"]
             if not chain:
                 if intro[0] is None:
                     intro[0] = desc

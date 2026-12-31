@@ -63,7 +63,7 @@ def _apply_block(ann, state):
             state["by_title"][title] = topic
             state["chain"].append(topic)
     if ann.get("desc"):
-        desc = normalize(ann["desc"])
+        desc = ann["desc"]
         if not state["chain"]:
             if state["intro"] is None:
                 state["intro"] = desc
