@@ -51,9 +51,7 @@ def render_part(part, base_url=None, embed=False, no_source_links=False):
     for depth, topic in enumerate(part.topics):
         if depth == 0:
             continue
-        blocks.append(
-            "%s %s" % ("=" * (depth + 2), topic.title)
-        )
+        blocks.append("%s %s" % ("=" * (depth + 2), topic.title))
         if topic.description:
             blocks.append(
                 _description_block(
@@ -61,7 +59,9 @@ def render_part(part, base_url=None, embed=False, no_source_links=False):
                 )
             )
         elif topic.un_cased:
-            blocks.append(_footnote(topic.un_cased, base_url, embed, no_source_links))
+            footnote = _footnote(topic.un_cased, base_url, embed, no_source_links)
+            if footnote:
+                blocks.append(footnote)
         bullets = [
             "* %s%s" % (
                 case if case.endswith(".") else case + ".",

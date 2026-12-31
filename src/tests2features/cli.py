@@ -164,8 +164,8 @@ def main(argv=None):
 
     topic_order, topic_descs, parts = resolution.resolve_files(parsed_files)
     fragments = _fragments(
-        topic_order, topic_descs, parts, args.base_url, args.embed_source,
-        args.no_source_links,
+        topic_order, topic_descs, parts, args.base_url,
+        embed=args.embed_source, no_source_links=args.no_source_links,
     )
     if args.embed_source:
         appendix_content = _appendix_fragment(parts, parsed_files, sources, args.base_url)
