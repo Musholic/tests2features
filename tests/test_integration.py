@@ -56,7 +56,7 @@ Clients mount remote volumes locally and access them with standard filesystem op
 FUSE_PART_GOLDEN = """=== Read and write files through the FUSE mount
 
 Clients can read existing files and write new data through
-the local FUSE mount point across both Btrfs and Zfs storage backends.
+  the local FUSE mount point across both Btrfs and Zfs storage backends.
 
 * Read files through the FUSE mount.footnote:[`tests/fuse_integration.rs`: L4]
 * Write a file through the FUSE mount.footnote:[`tests/fuse_integration.rs`: L11]
@@ -64,7 +64,7 @@ the local FUSE mount point across both Btrfs and Zfs storage backends.
 ==== Cross-server file visibility and appending
 
 Changes written through one server are immediately visible to
-other servers serving the same volume, allowing multi-node collaboration.
+  other servers serving the same volume, allowing multi-node collaboration.
 
 * A file written via server 1 is readable from server 2.footnote:[`tests/fuse_integration.rs`: L16]
 * A file written via server 1 can be appended to from server 2.footnote:[`tests/fuse_integration.rs`: L23]
@@ -72,6 +72,27 @@ other servers serving the same volume, allowing multi-node collaboration.
 
 PY_FIXTURE = (ROOT / "tests" / "fixtures" / "python_annotations.py.txt").read_text(
     encoding="utf-8"
+)
+PY_VERBATIM_FIXTURE = """# @topic Python verbatim descriptions
+
+# @topic Snippets in Python descriptions
+# @desc Example:
+#   ```python
+#   def greet():
+#       print("hi")
+#   ```
+# @case A Python case
+def test_greet():
+    pass
+"""
+PY_VERBATIM_PART_GOLDEN = (
+    "=== Snippets in Python descriptions\n\n"
+    "Example:\n"
+    "  ```python\n"
+    "  def greet():\n"
+    "      print(\"hi\")\n"
+    "  ```\n\n"
+    "* A Python case.footnote:[`tests/py_verbatim.py`: L3]\n"
 )
 VERBATIM_FIXTURE = """//! @topic Verbatim descriptions
 //! @desc Intro paragraph one.
@@ -122,7 +143,7 @@ ZERO_FEATURE_TEMPLATE_GOLDEN = (
 PY_PART_GOLDEN = """=== Python annotation parsing
 
 Python files are parsed for # annotation blocks so the
-catalog covers Python suites as well as Rust ones.
+  catalog covers Python suites as well as Rust ones.
 
 * Module-level tests are recognised.footnote:[`tests/py_annotations.py`: L7]
 * Class methods are recognised.footnote:[`tests/py_annotations.py`: L16]
@@ -262,6 +283,19 @@ class TestIntegration(unittest.TestCase):
                 (base / "tests" / "py_annotations.adoc").read_bytes(),
                 PY_PART_GOLDEN.encode("utf-8"),
             )
+
+    # @topic Run the generator
+    # @case A Python fixture with an indented snippet inside a @desc renders it verbatim
+    def test_python_fixture_indented_snippet_desc_verbatim(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._run(tmp, {"py_verbatim.py": PY_VERBATIM_FIXTURE})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stderr, "")
+            part = (
+                Path(tmp) / "fragments" / "generated"
+                / "python-verbatim-descriptions" / "tests" / "py_verbatim.adoc"
+            ).read_bytes()
+            self.assertEqual(part, PY_VERBATIM_PART_GOLDEN.encode("utf-8"))
 
     # @topic Run the generator
     # @case A missing template is created at the default path with every header and part include in discovery order

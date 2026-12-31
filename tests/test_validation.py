@@ -80,8 +80,20 @@ class TestValidation(unittest.TestCase):
             [("a.rs", 6, 'conflicting @desc for topic "T"')],
         )
 
-    # @case Descs equal after whitespace normalisation do not conflict
-    def test_desc_same_after_whitespace_normalisation(self):
+    # @case Descs differing in internal whitespace conflict at the later block
+    def test_desc_differing_internal_whitespace_conflicts(self):
+        errors = _validate([
+            ("a.rs",
+             "/// @topic T\n/// @desc First\n///   Second\n/// @case A\n#[test]\nfn first() {}\n"
+             "/// @topic T\n/// @desc First\n///  Second\n/// @case B\n#[test]\nfn second() {}\n"),
+        ])
+        self.assertEqual(
+            errors,
+            [("a.rs", 7, 'conflicting @desc for topic "T"')],
+        )
+
+    # @case A desc differing only in leading whitespace after the tag does not conflict
+    def test_desc_leading_whitespace_only_difference_does_not_conflict(self):
         errors = _validate([
             ("a.rs",
              "/// @topic T\n/// @desc First\n/// @case A\n#[test]\nfn first() {}\n"

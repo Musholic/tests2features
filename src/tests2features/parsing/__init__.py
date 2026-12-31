@@ -19,11 +19,7 @@ def _strip_comment(line, prefix):
 
 def _verbatim(lines):
     """Join raw *lines* with newlines, trimming leading/trailing blanks."""
-    while lines and not lines[0]:
-        lines.pop(0)
-    while lines and not lines[-1]:
-        lines.pop()
-    return "\n".join(lines)
+    return re.sub(r"\A\n+|\n+\Z", "", "\n".join(lines))
 
 
 def parse_block(lines, prefix):
@@ -42,12 +38,7 @@ def parse_block(lines, prefix):
         rest = _strip_comment(line, prefix)
         if rest is None:
             continue
-        rest = rest.strip()
-        if not rest:
-            if current == "desc":
-                desc_lines.append("")
-            continue
-        match = _TAG_RE.match(rest)
+        match = _TAG_RE.match(rest.strip())
         if match:
             tag = match.group(1)
             text = match.group(2).strip()
@@ -59,12 +50,16 @@ def parse_block(lines, prefix):
                 result[tag] = normalize(text)
             current = tag
         elif current == "desc":
-            desc_lines.append(rest)
-        elif current is not None:
+            # Verbatim continuation: strip only the comment prefix and one
+            # optional space, keeping the line body's own indentation.
+            body = rest[1:] if rest.startswith(" ") else rest
+            desc_lines.append(body if body.strip() else "")
+        elif current is not None and rest.strip():
+            text = rest.strip()
             if result[current]:
-                result[current] = normalize(result[current] + " " + rest)
+                result[current] = normalize(result[current] + " " + text)
             else:
-                result[current] = normalize(rest)
+                result[current] = normalize(text)
     if current == "desc":
         result["desc"] = _verbatim(desc_lines)
     return result
