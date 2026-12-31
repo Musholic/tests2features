@@ -18,10 +18,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
-      - name: Generate catalog fragments
+      - name: Generate README from committed template and fragments
         run: |
           python3 tests2features tests \
-            --embed-source \
-            --base-url https://github.com/Musholic/tests2features/blob/master
-      - name: Fail on drift between committed catalog and generator
-        run: git diff --exit-code -- docs
+            --base-url https://github.com/Musholic/tests2features/blob/master \
+            --standalone
+      - name: Fail on drift between committed README and generator
+        run: git diff --exit-code -- README.adoc

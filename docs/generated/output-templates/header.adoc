@@ -1,6 +1,0 @@
-== Output & Templates
-
-The committed template holds only the document header and the
-  include list in reader order; the generator slugifies topic titles
-  into directory names and inserts missing includes at category
-  anchors, preserving your ordering.

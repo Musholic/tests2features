@@ -812,7 +812,13 @@ class TestIntegration(unittest.TestCase):
             "generated/output-templates/header.adoc",
             "generated/validation/header.adoc",
         ])
-        first = (root / "docs" / headers[0]).read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as tmp:
+            result = subprocess.run(
+                [str(ROOT / "tests2features"), "tests", "--output-dir", tmp],
+                cwd=root, capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            first = (Path(tmp) / headers[0]).read_text(encoding="utf-8")
         self.assertTrue(first.startswith("== CLI & Usage\n\n"))
         self.assertIn("./tests2features tests", first)
         self.assertIn("== Quickstart", first)

@@ -25,6 +25,4 @@ include::generated/validation/header.adoc[]
 
 include::generated/validation/tests/test_validation.adoc[]
 
-include::generated/test-sources.adoc[]
-
 include::revision.adoc[]
