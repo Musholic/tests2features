@@ -83,9 +83,16 @@ def _fragments(topic_order, topic_descs, parts, base_url, embed=False,
         if not topic_parts:
             continue
         slug = template.slugify(topic)
+        cases = {}
+        for part in topic_parts:
+            for case, backings in part.topics[0].cases.items():
+                cases.setdefault(case, []).extend(backings)
         fragments.append((
             "generated/%s/header.adoc" % slug,
-            rendering.render_header(topic, topic_descs.get(topic)),
+            rendering.render_header(
+                topic, topic_descs.get(topic), cases, base_url=base_url,
+                embed=embed, no_source_links=no_source_links,
+            ),
             topic,
         ))
         for part in topic_parts:

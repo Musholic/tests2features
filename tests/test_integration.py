@@ -290,14 +290,32 @@ class TestIntegration(unittest.TestCase):
             base = Path(tmp) / "fragments" / "generated"
             self.assertEqual(
                 (base / "alpha" / "header.adoc").read_text(encoding="utf-8"),
-                "== Alpha\n",
+                "== Alpha\n\n* A.footnote:[`tests/tworoots.rs`: L1]\n",
             )
             self.assertEqual(
                 (base / "beta" / "header.adoc").read_text(encoding="utf-8"),
-                "== Beta\n",
+                "== Beta\n\n* B.footnote:[`tests/tworoots.rs`: L5]\n",
             )
             self.assertTrue((base / "alpha" / "tests" / "tworoots.adoc").exists())
             self.assertTrue((base / "beta" / "tests" / "tworoots.adoc").exists())
+
+    # @topic Run the generator
+    # @case A direct @case on the file-header topic renders as a bullet in the header fragment
+    def test_direct_case_on_header_topic_renders_in_header(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._run(tmp, {"header.rs": (
+                "//! @topic Header topic\n"
+                "/// @case A direct case\n#[test]\nfn a() {}\n"
+            )})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            header = (
+                Path(tmp) / "fragments" / "generated" / "header-topic" / "header.adoc"
+            ).read_bytes()
+            self.assertEqual(
+                header,
+                ("== Header topic\n\n"
+                 "* A direct case.footnote:[`tests/header.rs`: L2]\n").encode("utf-8"),
+            )
 
     # @topic Run the generator
     # @case The header topic is never reset by a same-level @topic; both topics nest under it
@@ -393,6 +411,7 @@ class TestIntegration(unittest.TestCase):
             "generated/annotating-tests/header.adoc",
             "generated/output-templates/header.adoc",
             "generated/validation/header.adoc",
+            "generated/resolving-topic-trees/header.adoc",
         ])
         self.assertIn("./tests2features tests", template)
         self.assertIn("== Quickstart", template)

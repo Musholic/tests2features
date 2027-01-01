@@ -61,6 +61,9 @@ tests2features INPUTS... [OPTIONS]
                         git describe stamp (default: off)
 ----
 
+* A Python suite is cataloged: its fixture produces a header and a part fragment.
+* A Python @desc with an indented fenced snippet is emitted verbatim.
+
 === Find your test files
 
 Directories are walked recursively and globs expanded
@@ -77,6 +80,7 @@ extension.
 * A top-level topic description defined on a second file still counts for the shared header.
 * Nested topic headings repeat across parts when files share a sub-topic.
 * One file with two distinct level-0 topic roots produces one part file per root.
+* A direct @case on the file-header topic renders as a bullet in the header fragment.
 * The header topic is never reset by a same-level @topic; both topics nest under it.
 * Decreasing indentation re-attaches a topic to the last enclosing topic, not a deeper sibling.
 * `--no-source-links` keeps prose and bullets but drops footnotes and anchor links.
@@ -238,4 +242,6 @@ the later occurrence.
 
 
 == Resolving topic trees
+
+* A repeated topic title at a deeper level reuses the topic and re-parents it under the last enclosing topic.
 

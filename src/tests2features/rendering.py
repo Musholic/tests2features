@@ -32,11 +32,25 @@ def _description_block(description, un_cased, base_url, embed=False, no_source_l
     return description + "." + footnote
 
 
-def render_header(topic, description):
-    """Header fragment: the ``==`` heading and, when present, the description."""
+def _case_bullets(cases, base_url, embed, no_source_links):
+    return "\n".join(
+        "* %s%s" % (
+            case if case.endswith(".") else case + ".",
+            _footnote(cases[case], base_url, embed, no_source_links),
+        )
+        for case in cases  # source order
+    )
+
+
+def render_header(topic, description, cases=None, base_url=None, embed=False,
+                  no_source_links=False):
+    """Header fragment: the ``==`` heading, the description, and the
+    top-level topic's own cases as bullets."""
     blocks = ["== %s" % topic]
     if description:
         blocks.append(description)
+    if cases:
+        blocks.append(_case_bullets(cases, base_url, embed, no_source_links))
     return "\n\n".join(blocks) + "\n"
 
 
@@ -62,13 +76,6 @@ def render_part(part, base_url=None, embed=False, no_source_links=False):
             footnote = _footnote(topic.un_cased, base_url, embed, no_source_links)
             if footnote:
                 blocks.append(footnote)
-        bullets = [
-            "* %s%s" % (
-                case if case.endswith(".") else case + ".",
-                _footnote(topic.cases[case], base_url, embed, no_source_links),
-            )
-            for case in topic.cases  # source order
-        ]
-        if bullets:
-            blocks.append("\n".join(bullets))
+        if topic.cases:
+            blocks.append(_case_bullets(topic.cases, base_url, embed, no_source_links))
     return "\n\n".join(blocks) + "\n"
