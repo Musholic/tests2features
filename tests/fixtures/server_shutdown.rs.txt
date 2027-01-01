@@ -1,0 +1,11 @@
+//! @topic Server lifecycle and configuration
+//! @desc When the server stops, it cleanly unmounts all active FUSE
+///   volumes so mount points are not left stale on the host filesystem.
+
+/// @case Unmounts FUSE volumes during a normal shutdown
+#[test]
+fn test_umount_on_shutdown() { /* ... */ }
+
+/// @case Unmounts FUSE volumes even if a client was parked mid-operation
+#[test]
+fn test_umount_on_shutdown_after_park() { /* ... */ }

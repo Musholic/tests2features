@@ -1,0 +1,26 @@
+//! @topic FUSE filesystem
+//! @desc Clients mount remote volumes locally and access them with standard filesystem operations.
+
+/// @topic Read and write files through the FUSE mount
+/// @desc Clients can read existing files and write new data through
+///   the local FUSE mount point across both Btrfs and Zfs storage backends.
+/// @case Read files through the FUSE mount
+#[test]
+fn test_read() { /* ... */ }
+
+/// @topic Read and write files through the FUSE mount
+/// @case Write a file through the FUSE mount
+#[test]
+fn test_fuse_write() { /* ... */ }
+
+/// @topic Cross-server file visibility and appending
+/// @desc Changes written through one server are immediately visible to
+///   other servers serving the same volume, allowing multi-node collaboration.
+/// @case A file written via server 1 is readable from server 2
+#[test]
+fn test_fuse_write_server1_then_read_server2() { /* ... */ }
+
+/// @topic Cross-server file visibility and appending
+/// @case A file written via server 1 can be appended to from server 2
+#[test]
+fn test_fuse_write_server1_then_append_server2() { /* ... */ }

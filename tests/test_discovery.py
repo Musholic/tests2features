@@ -1,9 +1,4 @@
-# @topic Generating the catalog
-# @desc One small command turns a tree of annotated tests into
-#   AsciiDoc fragments and a template. Point it at directories, globs, or
-#   single files; it finds Rust and Python tests, validates, and writes
-#   header and part fragments under an output directory — or nothing, if
-#   anything is wrong.
+# @topic CLI & Usage
 import sys
 import tempfile
 import unittest

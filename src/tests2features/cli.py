@@ -70,34 +70,86 @@ def _revision():
     return result.stdout.strip()
 
 
-def _fragments(topic_order, topic_descs, parts, base_url, embed=False):
-    """(output-relative fragment path, content, topic) per header and part.
+class _MergedTopic:
+    """One topic's content merged across every file annotating it."""
 
-    Ordered by top-level topic (first-seen discovery order), header before
-    its parts, parts in file discovery order.
+    def __init__(self, title, depth):
+        self.title = title
+        self.depth = depth
+        self.description = None
+        self.cases = {}
+        self.un_cased = []
+        self.children = []
+
+
+def _title_chain(topic):
+    """(title, ...) from the top-level topic down to *topic*."""
+    chain = []
+    while topic is not None:
+        chain.append(topic.title)
+        topic = topic.parent
+    return tuple(reversed(chain))
+
+
+def _merge_topic(topic, description, topic_parts):
+    """Merge one top-level topic's parts into a topic tree.
+
+    A topic shared by several files lands in one node: the first file's
+    description wins, cases and uncased backings concatenate in file
+    discovery order.
+    """
+    root = _MergedTopic(topic, 0)
+    root.description = description
+    by_chain = {(topic,): root}
+    for part in topic_parts:
+        for part_topic in part.topics:
+            chain = _title_chain(part_topic)
+            node = by_chain.get(chain)
+            if node is None:
+                node = _MergedTopic(part_topic.title, part_topic.depth)
+                by_chain[chain] = node
+                by_chain[_title_chain(part_topic.parent)].children.append(node)
+            if node.description is None:
+                node.description = part_topic.description
+            for case, backings in part_topic.cases.items():
+                node.cases.setdefault(case, []).extend(backings)
+            node.un_cased.extend(part_topic.un_cased)
+    return root
+
+
+def _emit_topic_fragments(node, slugs, fragments, base_url, embed, no_source_links):
+    """Append *node* and its children, parent before children, in reader order."""
+    path = "generated/%s.adoc" % "/".join(template.slugify(s) for s in slugs)
+    fragments.append((
+        path,
+        rendering.render_topic(
+            node.title, node.depth, node.description, node.cases, node.un_cased,
+            base_url=base_url, embed=embed, no_source_links=no_source_links,
+        ),
+        slugs[0],
+    ))
+    for child in node.children:
+        _emit_topic_fragments(
+            child, slugs + (child.title,), fragments, base_url, embed, no_source_links
+        )
+
+
+def _fragments(topic_order, topic_descs, parts, base_url, embed=False,
+               no_source_links=False):
+    """(output-relative fragment path, content, top-level topic) per topic.
+
+    One fragment per topic at every level, path = the topic's slug chain
+    joined with "/"; ordered by top-level topic (first-seen discovery
+    order), parent before its children, children in first-seen order.
     """
     fragments = []
     for topic in topic_order:
         topic_parts = [part for part in parts if part.topic == topic]
         if not topic_parts:
             continue
-        slug = template.slugify(topic)
-        fragments.append((
-            "generated/%s/header.adoc" % slug,
-            rendering.render_header(topic, topic_descs.get(topic)),
-            topic,
-        ))
-        for part in topic_parts:
-            stem = part.path
-            for suffix in (".rs", ".py"):
-                if stem.endswith(suffix):
-                    stem = stem[: -len(suffix)]
-                    break
-            fragments.append((
-                "generated/%s/%s.adoc" % (slug, stem),
-                rendering.render_part(part, base_url=base_url, embed=embed),
-                part.topic,
-            ))
+        root = _merge_topic(topic, topic_descs.get(topic), topic_parts)
+        _emit_topic_fragments(root, (topic,), fragments, base_url, embed,
+                              no_source_links)
     return fragments
 
 
@@ -118,7 +170,31 @@ def main(argv=None):
         default=None,
         help="template to update in place (default: {output-dir}/template.adoc)",
     )
+    parser.add_argument(
+        "--standalone",
+        nargs="?",
+        const="README.adoc",
+        default=None,
+        metavar="PATH",
+        help="also flatten template and fragments into one self-contained file",
+    )
+    parser.add_argument(
+        "--no-source-links",
+        action="store_true",
+        help="emit prose and bullets with no footnotes, anchor links, or appendix",
+    )
+    parser.add_argument(
+        "--no-revision",
+        action="store_true",
+        help="write an empty revision fragment instead of the git describe stamp",
+    )
     args = parser.parse_args(argv)
+    if args.no_source_links and args.embed_source:
+        print(
+            "--no-source-links cannot be combined with --embed-source",
+            file=sys.stderr,
+        )
+        return 1
     if args.base_url:
         args.base_url = args.base_url.rstrip("/")
 
@@ -139,17 +215,27 @@ def main(argv=None):
             print("%s:%s: %s" % (path, line, message), file=sys.stderr)
         return 1
 
-    topic_order, topic_descs, parts = resolution.resolve_files(parsed_files)
+    topic_order, topic_descs, parts, resolution_errors = resolution.resolve_files(
+        parsed_files
+    )
+    if resolution_errors:
+        for message in resolution_errors:
+            print(message, file=sys.stderr)
+        return 1
     fragments = _fragments(
-        topic_order, topic_descs, parts, args.base_url, args.embed_source
+        topic_order, topic_descs, parts, args.base_url,
+        embed=args.embed_source, no_source_links=args.no_source_links,
     )
     if args.embed_source:
         appendix_content = _appendix_fragment(parts, parsed_files, sources, args.base_url)
         if appendix_content is not None:
             fragments.append(("generated/test-sources.adoc", appendix_content, None))
-    revision = _revision()
-    if revision is not None:
-        fragments.append(("revision.adoc", "Revision: %s\n" % revision, None))
+    if args.no_revision:
+        fragments.append(("revision.adoc", "", None))
+    else:
+        revision = _revision()
+        if revision is not None:
+            fragments.append(("revision.adoc", "Revision: %s\n" % revision, None))
 
     template_path = args.template or os.path.join(args.output_dir, "template.adoc")
     include_paths = template.relative_include_paths(
@@ -202,6 +288,16 @@ def main(argv=None):
     os.makedirs(os.path.dirname(template_path) or ".", exist_ok=True)
     with open(template_path, "w", encoding="utf-8", newline="") as handle:
         handle.write(template_text)
+
+    if args.standalone:
+        contents_by_include = {
+            include: content
+            for (_path, content, _cat), include in zip(fragments, include_paths)
+        }
+        flattened = template.flatten(template_text, contents_by_include)
+        os.makedirs(os.path.dirname(args.standalone) or ".", exist_ok=True)
+        with open(args.standalone, "w", encoding="utf-8", newline="") as handle:
+            handle.write(flattened)
     return 0
 
 

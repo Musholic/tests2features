@@ -28,9 +28,10 @@ def parse(text):
             while j < len(lines) and _is_comment(lines[j], "//!"):
                 run.append(lines[j])
                 j += 1
+            level = len(lines[idx]) - len(lines[idx].lstrip())
             if parsed.header is None:
                 parsed.header = AnnotationBlock(
-                    annotations=parse_block(run, "//!"), line=idx + 1
+                    annotations=parse_block(run, "//!"), line=idx + 1, level=level
                 )
             idx = j
             continue
@@ -40,10 +41,14 @@ def parse(text):
             while j < len(lines) and _is_comment(lines[j], "///"):
                 run.append(lines[j])
                 j += 1
+            level = len(lines[idx]) - len(lines[idx].lstrip())
             annotations = parse_block(run, "///")
             if annotations:
                 parsed.tests.append(
-                    ParsedTest(annotations=dict(annotations), block_line=idx + 1)
+                    ParsedTest(
+                        annotations=dict(annotations), block_line=idx + 1,
+                        level=level,
+                    )
                 )
             idx = j
             continue

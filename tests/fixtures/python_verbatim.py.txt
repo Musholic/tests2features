@@ -1,0 +1,10 @@
+# @topic Python verbatim descriptions
+
+# @topic Snippets in Python descriptions
+# @desc [source,python]
+#   ----
+#   def greet():
+#       print("hi")
+#   ----
+def test_greet():
+    pass

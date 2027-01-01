@@ -18,7 +18,7 @@ def suggested_template(include_paths):
     """Document header plus one ``include::`` line per path, blank-line separated."""
     lines = [
         "= Feature catalog",
-        ":toc:",
+        ":toc: preamble",
         ":source-highlighter: highlight.js",
         "",
         "// The generator updates this file in place, adding missing",
@@ -47,10 +47,13 @@ def _insertion_lines(template_lines, expected, missing):
 
     *expected*: ordered ``(category, path)`` pairs for this run's includes.
     Anchors are the last existing include of the same category; a brand-new
-    category falls back to after the last include overall; a template with
-    no includes falls back to the end of the document.
+    category falls back to after the last include overall. Trailing
+    includes (category ``None``: test-sources, then revision) go last: at
+    the end of the document, or before an existing trailing include that
+    belongs after them.
     """
     category_of = {path: category for category, path in expected}
+    rank_of = {path: rank for rank, (_category, path) in enumerate(expected)}
     include_lines = [
         idx
         for idx, line in enumerate(template_lines)
@@ -59,6 +62,19 @@ def _insertion_lines(template_lines, expected, missing):
     positions = []
     for path in missing:
         category = category_of[path]
+        if category is None:
+            later = [
+                idx
+                for idx in include_lines
+                if category_of.get(
+                    _INCLUDE_RE.match(template_lines[idx]).group(1)
+                )
+                is None
+                and rank_of[_INCLUDE_RE.match(template_lines[idx]).group(1)]
+                > rank_of[path]
+            ]
+            positions.append(min(later) if later else len(template_lines))
+            continue
         anchors = [
             idx
             for idx in include_lines
@@ -85,6 +101,22 @@ def insert_missing_includes(template_text, expected, missing):
             "include::%s[]" % missing[order],
         ]
     return "\n".join(new_lines) + "\n"
+
+
+def flatten(template_text, contents_by_include):
+    """*template_text* with every ``include::`` line replaced by its fragment content.
+
+    *contents_by_include* maps include paths (as written in the template) to
+    fragment text; the result has no ``include::`` lines left.
+    """
+    lines = []
+    for line in template_text.splitlines():
+        match = _INCLUDE_RE.match(line)
+        if match:
+            lines.extend(contents_by_include[match.group(1)].rstrip("\n").splitlines())
+        else:
+            lines.append(line)
+    return "\n".join(lines) + "\n"
 
 
 def relative_include_paths(fragment_paths, template_path):

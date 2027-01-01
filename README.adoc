@@ -1,0 +1,256 @@
+= tests2features
+:toc: preamble
+:source-highlighter: highlight.js
+
+// The generator updates this file in place, adding missing
+// includes; your reordering is preserved.
+
+tests2features generates a living AsciiDoc feature catalog
+  directly from annotated Rust and Python tests — without executing
+  your test suite. Point it at directories, globs, or single files; it
+  finds Rust and Python tests, validates, and writes header and part
+  fragments under an output directory — or nothing, if anything is
+  wrong. See the live feature catalog, which `tests2features` generates
+  from its own test suite.
+
+Published versions: link:https://musholic.github.io/tests2features/[the
+links-only catalog] and link:https://musholic.github.io/tests2features/sources/[the
+embedded-source version].
+
+== Quickstart
+
+Annotate your tests with `@topic`, `@desc`, and `@case`, then point
+`tests2features` at your test directory:
+
+[source,rust]
+----
+//! @topic Server lifecycle
+//! @desc The server shuts down cleanly when stopped.
+
+/// @case Unmounts volumes on shutdown
+#[test]
+fn test_umount_on_shutdown() { /* ... */ }
+----
+
+[source,sh]
+----
+./tests2features tests
+----
+
+By default, this writes one AsciiDoc fragment per topic into
+`docs/generated/`, stamps `docs/revision.adoc`, and creates
+`docs/template.adoc` combining everything into a single document.
+
+== CLI & Usage
+
+[source,text]
+----
+tests2features INPUTS... [OPTIONS]
+
+  --output-dir DIR      fragment output directory (default: docs)
+  --template PATH       template to update in place
+                        (default: <output-dir>/template.adoc)
+  --base-url URL        base URL for footnote source links (default: none)
+  --embed-source        embed test sources in an appendix and anchor-link
+                        footnotes (default: off)
+  --standalone [PATH]   also flatten template and fragments into one
+                        self-contained file (default: README.adoc)
+  --no-source-links     emit prose and bullets with no footnotes, anchor
+                        links, or appendix (default: off)
+  --no-revision         write an empty revision fragment instead of the
+                        git describe stamp (default: off)
+----
+
+* A Python suite is cataloged: its fixture produces one fragment per topic.
+* A Python @desc with an indented fenced snippet is emitted verbatim.
+
+=== Find your test files
+
+Directories are walked recursively and globs expanded
+for `.rs` and `.py` files. Results are sorted and deduplicated,
+`.git` and `target` are pruned, and language is chosen by
+extension.
+
+* Directories, globs, and direct files expand to one sorted, deduplicated list of `.rs` and `.py` paths, pruning `.git` and `target`.
+
+=== Run the generator
+
+* `--base-url` turns footnote entries inside a topic fragment into links to source lines.
+* Duplicate test names in one file keep both backings: one bullet lists both in its footnote.
+* A top-level topic description defined on a second file still counts for the shared fragment.
+* A sub-topic shared by two files merges into one fragment with both files' cases.
+* One file with two distinct level-0 topic roots produces one fragment per root.
+* A direct @case on the file-header topic renders as a bullet in the topic fragment.
+* The header topic is never reset by a same-level @topic; both topics nest under it.
+* Decreasing indentation re-attaches a topic to the last enclosing topic, not a deeper sibling.
+* `--no-source-links` keeps prose and bullets but drops footnotes and anchor links.
+* A bare run writes fragments and a template under docs/.
+* The committed template lists catalog includes in reader order, shell usage first.
+
+=== Verbatim descriptions
+
+A multi-line `@desc` keeps its raw comment text — newlines and
+fenced snippets intact — from the `@desc` line to the next
+annotation, and a file-header intro uses the same mechanism.
+
+* A multi-line @desc is emitted verbatim and a two-line @case is joined.
+
+== Annotating Tests
+
+Documentation lives next to the tests that prove it. Write a
+short annotation block above a test — in Rust or Python — and the
+generator turns it into catalog prose, without a separate manual to
+keep in sync.
+
+=== Annotate Rust tests
+
+Rust tests are annotated with `//!` file headers and `///`
+  blocks. The tags are `@topic`, `@desc`, and `@case`. The first
+  `//!` run opens the topic chain once — e.g. `//! @topic Files` —
+  and each later `///` block adds to it, e.g. `/// @case Reads a
+  file`. Long text continues across consecutive comment lines, and
+  a repeated `@topic` title reuses the file's existing topic.
+
+[source,rust]
+----
+//! @topic Filesystem
+//! @desc Safe file reading and atomic writes.
+
+/// @topic Reads
+/// @desc Reading file contents into memory.
+/// @case Reads a UTF-8 file to completion
+#[test]
+fn test_read_file() {
+    // ...
+}
+----
+
+* Long annotation text continues across consecutive comment lines, joined with a single space.
+* Plain prose inside a block is ignored, and repeating a tag replaces the earlier value — the last tag wins.
+* Blocks are recorded in line order, each with the start line of its comment run.
+* A `///` run with no `@tag` is ignored, not recorded as a test.
+* The first `//!` run is the file header; later `//!` runs are ignored.
+* Verbatim @desc continuations lose their common leading indent.
+
+=== Annotate Python tests
+
+Python tests use `#` comment blocks, at module level or
+  inside classes. The tags are the same three — `@topic`, `@desc`,
+  and `@case` — so a mixed Rust and Python tree needs no language
+  flag. The first `#` run acts as the file header (e.g.
+  `# @topic Files`), and each later `#` block adds to the chain.
+  The same continuation rules as Rust apply.
+
+[source,python]
+----
+# @topic Parsing
+# @desc Reading structured annotations from test source files.
+
+import unittest
+
+class TestParsing(unittest.TestCase):
+    # @topic Header rules
+    # @case Supports both module-level and class-level test blocks
+    def test_blocks(self):
+        pass
+----
+
+* The first `#` run is the file header and later blocks become tests, in line order.
+* `#` blocks inside classes are recognised, not only at module level.
+* A `#` run with no `@tag` is ignored, not recorded as a test.
+
+== Output & Templates
+
+The committed template holds only the document header and the
+include list in reader order; the generator slugifies topic titles
+into directory names and inserts missing includes at category
+anchors, preserving your ordering.
+
+=== Embedding test sources
+
+* Test ranges split at detected test annotation blocks.
+
+=== Trimming embedded listings
+
+* Listings dedent and trim blank edges.
+
+=== Embedded sources
+
+* `--embed-source` links backings inline as numbered anchor links.
+* `--embed-source` writes a test sources appendix and appends its include last.
+* Duplicate test names in one file keep distinct ranges and anchors for both backings.
+
+=== Slugifying topic titles
+
+* Topic titles slugify to directory names: lowercase, hyphens for spaces, punctuation dropped.
+
+=== Inserting missing includes
+
+* A missing include of an existing category lands after that category's last include.
+* A brand-new category falls back to after the last include overall.
+* A template with no includes falls back to the end of the document.
+* A missing revision include lands at the end of the document.
+* A missing test-sources include lands before an existing revision include.
+
+=== Generated files & layout
+
+* A Rust fixture produces one fragment per topic, all golden.
+* A run with no features succeeds and writes no fragments, only the template.
+* A rerun deletes the generated directory's contents before writing, so stale fragments do not survive.
+
+=== Template merging
+
+* A missing template is created at the default path with every topic include in discovery order.
+* A template missing generated includes succeeds and the includes are inserted in place on disk.
+* Created templates and in-place inserts separate every include with a blank line.
+* A zero-feature run creates the default template as a header-only skeleton.
+* The appendix include is inserted after existing includes in an in-place template.
+
+=== Standalone & revision output
+
+* The revision stamp fragment carries the git describe output on its Revision line.
+* --no-revision writes an empty revision fragment and no Revision line in standalone output.
+* `--standalone` with no path flattens the template into a self-contained README.adoc at the repo root.
+* `--standalone <PATH>` writes the flattened file to the given path instead.
+
+== Validation
+
+Validation runs on every generation, before anything is
+written. Incomplete or contradictory annotations fail loudly with file
+and line, so a bad annotation can never silently produce a misleading
+catalog.
+
+=== Every run validates before writing
+
+The vocabulary is exactly `@topic`, `@desc`, and `@case`; any
+other tag fails. A `@case` with no `@topic` in scope dangles at
+the test's line, and conflicting `@desc` values are reported at
+the later occurrence.
+
+* A `@case` with no `@topic` in scope fails at the block's line.
+* A `@desc` before any `@topic` is the file's intro text, not an error.
+* A file intro in a file that never opens a @topic fails at the intro's line.
+* A repeated `@desc` on the same topic fails at the later block even when the text is identical.
+* A file intro conflicting with a depth-0 `@desc` on the same top-level topic fails at the intro's line.
+* A second `@desc` before any `@topic` in the same file fails even when the text is identical.
+* A repeated cross-file top-level @desc fails naming both files and lines even when the text is identical.
+* A cross-file sub-topic @desc under the same top-level chain fails naming both files and lines even when the text is identical.
+* The same sub-topic title under a different top-level chain does not conflict.
+* An unknown tag fails at the block's line.
+* A header `@case` with no `@topic` in scope fails at the header's line.
+* Two files' intro texts for the same top-level topic conflict at the later file.
+* A repeated `@topic` title reuses the file's topic, so its `@desc` is not a second occurrence.
+* A nested topic's `@desc` describes that topic, not its parent.
+* Validation errors are sorted by path then line on stderr, and nothing is written.
+* A stale include and a duplicated include each fail the run.
+* `--no-source-links` together with `--embed-source` fails with a clear error.
+
+== Resolving topic trees
+
+* A repeated topic title at a deeper level reuses the topic and re-parents it under the last enclosing topic.
+* A file intro in a file that never opens a @topic is an error.
+* A file intro conflicting with a depth-0 @desc on the same top-level topic is an error.
+* A repeated cross-file top-level @desc is an error even when the text is identical.
+* A cross-file sub-topic @desc under the same top-level chain is an error even when the text is identical.
+* The same sub-topic title under a different top-level chain does not conflict.
+

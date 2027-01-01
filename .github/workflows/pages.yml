@@ -23,15 +23,23 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.3"
-      - name: Generate catalog fragments
+      - name: Generate links-only fragments
+        run: |
+          python3 tests2features tests \
+            --base-url https://github.com/Musholic/tests2features/blob/master
+      - name: Render links-only page
+        run: |
+          gem install asciidoctor --no-document
+          asciidoctor -D _site -o index.html docs/template.adoc
+      - name: Generate embedded fragments
         run: |
           python3 tests2features tests \
             --embed-source \
             --base-url https://github.com/Musholic/tests2features/blob/master
-      - name: Render with asciidoctor
+      - name: Render sources page
         run: |
-          gem install asciidoctor --no-document
-          asciidoctor -D _site -o index.html docs/template.adoc
+          mkdir -p _site/sources
+          asciidoctor -D _site/sources -o index.html docs/template.adoc
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

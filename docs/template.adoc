@@ -1,24 +1,82 @@
-= Feature catalog
-:toc:
+= tests2features
+:toc: preamble
 :source-highlighter: highlight.js
 
 // The generator updates this file in place, adding missing
 // includes; your reordering is preserved.
 
-include::generated/generating-the-catalog/header.adoc[]
+tests2features generates a living AsciiDoc feature catalog
+  directly from annotated Rust and Python tests — without executing
+  your test suite. Point it at directories, globs, or single files; it
+  finds Rust and Python tests, validates, and writes header and part
+  fragments under an output directory — or nothing, if anything is
+  wrong. See the live feature catalog, which `tests2features` generates
+  from its own test suite.
 
-include::generated/generating-the-catalog/tests/test_discovery.adoc[]
+Published versions: link:https://musholic.github.io/tests2features/[the
+links-only catalog] and link:https://musholic.github.io/tests2features/sources/[the
+embedded-source version].
 
-include::generated/generating-the-catalog/tests/test_integration.adoc[]
+== Quickstart
 
-include::generated/annotating-tests/header.adoc[]
+Annotate your tests with `@topic`, `@desc`, and `@case`, then point
+`tests2features` at your test directory:
 
-include::generated/annotating-tests/tests/test_parsing.adoc[]
+[source,rust]
+----
+//! @topic Server lifecycle
+//! @desc The server shuts down cleanly when stopped.
 
-include::generated/trusting-the-catalog/header.adoc[]
+/// @case Unmounts volumes on shutdown
+#[test]
+fn test_umount_on_shutdown() { /* ... */ }
+----
 
-include::generated/trusting-the-catalog/tests/test_validation.adoc[]
+[source,sh]
+----
+./tests2features tests
+----
 
-include::generated/test-sources.adoc[]
+By default, this writes one AsciiDoc fragment per topic into
+`docs/generated/`, stamps `docs/revision.adoc`, and creates
+`docs/template.adoc` combining everything into a single document.
+
+include::generated/cli-usage.adoc[]
+
+include::generated/cli-usage/find-your-test-files.adoc[]
+
+include::generated/cli-usage/run-the-generator.adoc[]
+
+include::generated/cli-usage/verbatim-descriptions.adoc[]
+
+include::generated/annotating-tests.adoc[]
+
+include::generated/annotating-tests/annotate-rust-tests.adoc[]
+
+include::generated/annotating-tests/annotate-python-tests.adoc[]
+
+include::generated/output-templates.adoc[]
+
+include::generated/output-templates/embedding-test-sources.adoc[]
+
+include::generated/output-templates/trimming-embedded-listings.adoc[]
+
+include::generated/output-templates/embedded-sources.adoc[]
+
+include::generated/output-templates/slugifying-topic-titles.adoc[]
+
+include::generated/output-templates/inserting-missing-includes.adoc[]
+
+include::generated/output-templates/generated-files-layout.adoc[]
+
+include::generated/output-templates/template-merging.adoc[]
+
+include::generated/output-templates/standalone-revision-output.adoc[]
+
+include::generated/validation.adoc[]
+
+include::generated/validation/every-run-validates-before-writing.adoc[]
+
+include::generated/resolving-topic-trees.adoc[]
 
 include::revision.adoc[]
