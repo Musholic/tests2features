@@ -77,6 +77,6 @@ include::generated/validation.adoc[]
 
 include::generated/validation/every-run-validates-before-writing.adoc[]
 
-include::revision.adoc[]
-
 include::generated/resolving-topic-trees.adoc[]
+
+include::revision.adoc[]

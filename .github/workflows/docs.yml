@@ -22,3 +22,5 @@ jobs:
         run: |
           python3 tests2features tests --standalone --no-source-links --no-revision
           git diff --exit-code -- README.adoc
+      - name: Fail on drift between committed template and generator
+        run: git diff --exit-code -- docs/template.adoc

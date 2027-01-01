@@ -189,6 +189,8 @@ anchors, preserving your ordering.
 * A missing include of an existing category lands after that category's last include.
 * A brand-new category falls back to after the last include overall.
 * A template with no includes falls back to the end of the document.
+* A missing revision include lands at the end of the document.
+* A missing test-sources include lands before an existing revision include.
 
 === Generated files & layout
 
@@ -243,7 +245,6 @@ the later occurrence.
 * A stale include and a duplicated include each fail the run.
 * `--no-source-links` together with `--embed-source` fails with a clear error.
 
-
 == Resolving topic trees
 
 * A repeated topic title at a deeper level reuses the topic and re-parents it under the last enclosing topic.
@@ -252,3 +253,4 @@ the later occurrence.
 * A repeated cross-file top-level @desc is an error even when the text is identical.
 * A cross-file sub-topic @desc under the same top-level chain is an error even when the text is identical.
 * The same sub-topic title under a different top-level chain does not conflict.
+

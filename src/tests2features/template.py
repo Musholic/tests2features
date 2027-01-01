@@ -47,10 +47,13 @@ def _insertion_lines(template_lines, expected, missing):
 
     *expected*: ordered ``(category, path)`` pairs for this run's includes.
     Anchors are the last existing include of the same category; a brand-new
-    category falls back to after the last include overall; a template with
-    no includes falls back to the end of the document.
+    category falls back to after the last include overall. Trailing
+    includes (category ``None``: test-sources, then revision) go last: at
+    the end of the document, or before an existing trailing include that
+    belongs after them.
     """
     category_of = {path: category for category, path in expected}
+    rank_of = {path: rank for rank, (_category, path) in enumerate(expected)}
     include_lines = [
         idx
         for idx, line in enumerate(template_lines)
@@ -59,6 +62,19 @@ def _insertion_lines(template_lines, expected, missing):
     positions = []
     for path in missing:
         category = category_of[path]
+        if category is None:
+            later = [
+                idx
+                for idx in include_lines
+                if category_of.get(
+                    _INCLUDE_RE.match(template_lines[idx]).group(1)
+                )
+                is None
+                and rank_of[_INCLUDE_RE.match(template_lines[idx]).group(1)]
+                > rank_of[path]
+            ]
+            positions.append(min(later) if later else len(template_lines))
+            continue
         anchors = [
             idx
             for idx in include_lines

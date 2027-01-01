@@ -38,7 +38,11 @@ EXPECTED = [
     ("cat-b", "cat-b.adoc"),
     ("cat-b", "cat-b/part2.adoc"),
     ("cat-c", "cat-c.adoc"),
+    (None, "generated/test-sources.adoc"),
+    (None, "revision.adoc"),
 ]
+
+TRAILING_TEMPLATE = TEMPLATE + "include::revision.adoc[]\n"
 
 
 def _run(tmp, files, extra=()):
@@ -88,6 +92,20 @@ class TestInsertionLines(unittest.TestCase):
         lines = ["= T", ""]
         missing = ["cat-a.adoc"]
         self.assertEqual(_insertion_lines(lines, EXPECTED, missing), [2])
+
+    # @case A missing revision include lands at the end of the document
+    def test_missing_revision_lands_at_end_of_document(self):
+        missing = ["revision.adoc"]
+        self.assertEqual(
+            _insertion_lines(TEMPLATE.splitlines(), EXPECTED, missing), [5]
+        )
+
+    # @case A missing test-sources include lands before an existing revision include
+    def test_missing_test_sources_lands_before_existing_revision(self):
+        missing = ["generated/test-sources.adoc"]
+        self.assertEqual(
+            _insertion_lines(TRAILING_TEMPLATE.splitlines(), EXPECTED, missing), [5]
+        )
 
 
 class TestGeneratedFilesAndLayout(unittest.TestCase):
