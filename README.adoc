@@ -1,5 +1,5 @@
 = tests2features
-:toc:
+:toc: preamble
 :source-highlighter: highlight.js
 
 // The generator updates this file in place, adding missing

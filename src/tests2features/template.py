@@ -18,7 +18,7 @@ def suggested_template(include_paths):
     """Document header plus one ``include::`` line per path, blank-line separated."""
     lines = [
         "= Feature catalog",
-        ":toc:",
+        ":toc: preamble",
         ":source-highlighter: highlight.js",
         "",
         "// The generator updates this file in place, adding missing",

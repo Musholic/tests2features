@@ -78,7 +78,7 @@ Both same-name backings are kept and listed in one footnote.
 * Repeated backing.footnote:[`tests/duplicate_name.rs`: L3; `tests/duplicate_name.rs`: L9]
 """
 ZERO_FEATURE_TEMPLATE_GOLDEN = (
-    "= Feature catalog\n:toc:\n:source-highlighter: highlight.js\n\n"
+    "= Feature catalog\n:toc: preamble\n:source-highlighter: highlight.js\n\n"
     "// The generator updates this file in place, adding missing\n"
     "// includes; your reordering is preserved.\n\n"
 )
@@ -91,7 +91,7 @@ catalog covers Python suites as well as Rust ones.
 * Class methods are recognised.footnote:[`tests/py_annotations.py`: L16]
 """
 TEMPLATE_GOLDEN = """= Feature catalog
-:toc:
+:toc: preamble
 :source-highlighter: highlight.js
 
 // The generator updates this file in place, adding missing

@@ -108,7 +108,7 @@ class TestEmbeddedSources(unittest.TestCase):
             )
             self.assertEqual(
                 (Path(tmp) / "fragments" / "template.adoc").read_bytes(),
-                ("= Feature catalog\n:toc:\n:source-highlighter: highlight.js\n\n"
+                ("= Feature catalog\n:toc: preamble\n:source-highlighter: highlight.js\n\n"
                  "// The generator updates this file in place, adding missing\n"
                  "// includes; your reordering is preserved.\n\n"
                  "include::generated/fuse-filesystem.adoc[]\n\n"
