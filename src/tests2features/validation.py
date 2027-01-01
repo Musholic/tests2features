@@ -6,9 +6,10 @@ vocabulary is exactly ``@topic``, ``@desc``, and ``@case``; any other
 tag fails at its block's line. A test whose block and file have no
 ``@topic`` in scope dangles its ``@case`` at the test's line. A topic's
 ``@desc`` is defined at most once: a later occurrence is a conflict at
-that later block's line, even when the text is identical. A
-top-level topic's header text is shared across files: a second
-definition is a conflict naming both files and lines. A file's
+that later block's line, even when the text is identical. Descriptions are
+shared across files along the topic chain: a second definition of the same
+title under the same chain of ancestors is a conflict naming both files and
+lines, even when the text is identical. A file's
 intro text (``@desc`` before any ``@topic``) belongs to the
 file's first top-level topic and conflicts across files the same way;
 a second intro in the same file, an intro conflicting with a depth-0
@@ -32,7 +33,7 @@ def validate_files(parsed_files):
     ordered = sorted(parsed_files, key=lambda item: item[0])
     # Top-level topic -> first-seen intro text, across files.
     intro_first = {}
-    # Top-level topic -> (path, line) of its first header text, across files.
+    # Topic chain tuple -> (path, line) of its first header text, across files.
     desc_first = {}
 
     for rel_path, parsed in ordered:
@@ -83,20 +84,19 @@ def validate_files(parsed_files):
                 errors.append(
                     (rel_path, line, 'conflicting @desc for topic "%s"' % topic.title)
                 )
-            if len(chain) == 1:
-                # Top-level topic: its header text is shared across files.
-                # Same-file repeats are already reported by the
-                # topic.description check above.
-                if topic.title in desc_first:
-                    first_path, first_line = desc_first[topic.title]
-                    if first_path != rel_path:
-                        errors.append(
-                            (rel_path, line,
-                             '%s:%d vs %s:%d: conflicting @desc for topic "%s"'
-                             % (first_path, first_line, rel_path, line, topic.title))
-                        )
-                else:
-                    desc_first[topic.title] = (rel_path, line)
+            # Same-chain repeats within a file are already reported by the
+            # topic.description check above.
+            chain_key = tuple(t.title for t in chain)
+            if chain_key in desc_first:
+                first_path, first_line = desc_first[chain_key]
+                if first_path != rel_path:
+                    errors.append(
+                        (rel_path, line,
+                         '%s:%d vs %s:%d: conflicting @desc for topic "%s"'
+                         % (first_path, first_line, rel_path, line, topic.title))
+                    )
+            else:
+                desc_first[chain_key] = (rel_path, line)
 
         header_line = parsed.header.line if parsed.header else 0
         if parsed.header:

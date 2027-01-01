@@ -17,6 +17,9 @@ recent topic, or, before any ``@topic``, the file's intro text; a repeated
 ``@desc`` on the same topic is an error even when the text is identical, an
 intro conflicting with a depth-0 ``@desc`` on the same top-level topic is an
 error, and an intro in a file that never opens a ``@topic`` is an error.
+Descriptions are shared across files along the topic chain: the same
+sub-topic title under the same chain of ancestors in two files is an error
+naming both files and lines, even when the text is identical.
 ``@case`` attaches a bullet under the most recent topic.
 """
 
@@ -55,6 +58,7 @@ class FileResolution:
     topic_descs: dict = field(default_factory=dict)  # top-level topic -> header text
     topic_desc_lines: dict = field(default_factory=dict)  # top-level topic -> line of its header text
     parts: dict = field(default_factory=dict)  # top-level topic -> Part
+    sub_descs: dict = field(default_factory=dict)  # sub-topic chain tuple -> (desc, line)
 
 
 def _apply_block(ann, state):
@@ -68,7 +72,8 @@ def _apply_block(ann, state):
     (str or None), ``top_descs``
     (top-level topic -> header text), ``top_desc_lines``
     (top-level topic -> line of its header text), ``intro_line`` (line of
-    the file intro, or None), ``errors`` (list of (line, message)). The
+    the file intro, or None), ``sub_descs`` (sub-topic chain tuple ->
+    (desc, line)), ``errors`` (list of (line, message)). The
     block's own line is used for its errors.
     """
     errors = []
@@ -115,6 +120,13 @@ def _apply_block(ann, state):
                 topic = state["current"]
             if topic.description is None:
                 topic.description = desc
+                if topic.depth:
+                    chain_key = []
+                    ancestor = topic
+                    while ancestor is not None:
+                        chain_key.append(ancestor.title)
+                        ancestor = ancestor.parent
+                    state["sub_descs"][tuple(reversed(chain_key))] = (desc, line)
             else:
                 errors.append((line, 'conflicting @desc for topic "%s"' % topic.title))
             if topic.depth == 0:
@@ -157,7 +169,7 @@ def resolve_file(rel_path, parsed):
     state = {"chain": chain, "by_title": by_title, "stack": [],
              "current": None, "header_topic": None, "intro": None,
              "intro_line": None, "top_descs": {}, "top_desc_lines": {},
-             "errors": []}
+             "sub_descs": {}, "errors": []}
     saw_test = False
 
     if parsed.header:
@@ -211,7 +223,8 @@ def resolve_file(rel_path, parsed):
             backings.sort(key=lambda b: b.line)
         topic.un_cased.sort(key=lambda b: b.line)
     return FileResolution(
-        topic_descs=topic_descs, topic_desc_lines=topic_desc_lines, parts=parts
+        topic_descs=topic_descs, topic_desc_lines=topic_desc_lines, parts=parts,
+        sub_descs=state["sub_descs"]
     ), state["errors"]
 
 
@@ -223,7 +236,8 @@ def resolve_files(parsed_files):
     texts, the parts (grouped by top-level topic, files in discovery
     order), and error messages. A top-level topic's header text is
     shared across files: a second definition is an error naming both
-    files and lines, even when the text is identical.
+    files and lines, even when the text is identical. So is a sub-topic's
+    description along its chain of ancestor titles.
     """
     topic_order = []
     topic_descs = {}
@@ -249,6 +263,17 @@ def resolve_files(parsed_files):
             else:
                 desc_first[topic] = (rel_path, line)
             topic_descs.setdefault(topic, description)
+        for chain_key, (description, line) in resolution.sub_descs.items():
+            if chain_key in desc_first:
+                first_path, first_line = desc_first[chain_key]
+                errors.append(
+                    (
+                        '%s:%d vs %s:%d: conflicting @desc for topic "%s"'
+                        % (first_path, first_line, rel_path, line, chain_key[-1])
+                    )
+                )
+            else:
+                desc_first[chain_key] = (rel_path, line)
         for topic, part in resolution.parts.items():
             if topic not in topic_order:
                 topic_order.append(topic)

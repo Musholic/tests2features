@@ -232,6 +232,8 @@ the later occurrence.
 * A file intro conflicting with a depth-0 `@desc` on the same top-level topic fails at the intro's line.
 * A second `@desc` before any `@topic` in the same file fails even when the text is identical.
 * A repeated cross-file top-level @desc fails naming both files and lines even when the text is identical.
+* A cross-file sub-topic @desc under the same top-level chain fails naming both files and lines even when the text is identical.
+* The same sub-topic title under a different top-level chain does not conflict.
 * An unknown tag fails at the block's line.
 * A header `@case` with no `@topic` in scope fails at the header's line.
 * Two files' intro texts for the same top-level topic conflict at the later file.
@@ -248,3 +250,5 @@ the later occurrence.
 * A file intro in a file that never opens a @topic is an error.
 * A file intro conflicting with a depth-0 @desc on the same top-level topic is an error.
 * A repeated cross-file top-level @desc is an error even when the text is identical.
+* A cross-file sub-topic @desc under the same top-level chain is an error even when the text is identical.
+* The same sub-topic title under a different top-level chain does not conflict.

@@ -117,6 +117,25 @@ class TestValidation(unittest.TestCase):
             [("b.rs", 1, 'a.rs:1 vs b.rs:1: conflicting @desc for topic "Shared"')],
         )
 
+    # @case A cross-file sub-topic @desc under the same top-level chain fails naming both files and lines even when the text is identical
+    def test_cross_file_subtopic_desc_repeat_fails_even_when_identical(self):
+        errors = _validate([
+            ("a.rs", "/// @topic A\n\n/// @topic B\n/// @desc Same\n#[test]\nfn a() {}\n"),
+            ("b.rs", "/// @topic A\n\n/// @topic B\n/// @desc Same\n#[test]\nfn b() {}\n"),
+        ])
+        self.assertEqual(
+            errors,
+            [("b.rs", 3, 'a.rs:3 vs b.rs:3: conflicting @desc for topic "B"')],
+        )
+
+    # @case The same sub-topic title under a different top-level chain does not conflict
+    def test_subtopic_desc_under_different_chains_does_not_fail(self):
+        errors = _validate([
+            ("a.rs", "/// @topic A\n\n/// @topic B\n/// @desc Same\n#[test]\nfn a() {}\n"),
+            ("b.rs", "/// @topic C\n\n/// @topic B\n/// @desc Same\n#[test]\nfn b() {}\n"),
+        ])
+        self.assertEqual(errors, [])
+
     # @case An unknown tag fails at the block's line
     def test_unknown_tag_fails(self):
         errors = _validate([

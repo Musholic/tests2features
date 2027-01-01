@@ -237,7 +237,7 @@ class TestIntegration(unittest.TestCase):
                 "/// @case A\n#[test]\nfn a() {}\n",
                 "b.rs": "//! @topic Shared\n"
                 "//! @desc Shared intro from the second file.\n"
-                "/// @topic A topic\n/// @desc A desc.\n"
+                "/// @topic B topic\n/// @desc B desc.\n"
                 "/// @case B\n#[test]\nfn b() {}\n",
             })
             self.assertEqual(result.returncode, 0, result.stderr)

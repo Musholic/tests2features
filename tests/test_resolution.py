@@ -85,6 +85,45 @@ class TestResolution(unittest.TestCase):
             ['a.rs:1 vs b.rs:1: conflicting @desc for topic "Shared"'],
         )
 
+    # @case A cross-file sub-topic @desc under the same top-level chain is an error even when the text is identical
+    def test_cross_file_subtopic_desc_repeat_is_error_even_when_identical(self):
+        def _file():
+            return ParsedFile(
+                header=None,
+                tests=[
+                    ParsedTest(annotations={"topic": "A"}, block_line=1, level=0),
+                    ParsedTest(annotations={"topic": "B", "desc": "Same"},
+                               block_line=3, level=1),
+                ],
+            )
+
+        _order, _descs, _parts, errors = resolve_files([
+            ("a.rs", _file()),
+            ("b.rs", _file()),
+        ])
+        self.assertEqual(
+            errors,
+            ['a.rs:3 vs b.rs:3: conflicting @desc for topic "B"'],
+        )
+
+    # @case The same sub-topic title under a different top-level chain does not conflict
+    def test_subtopic_desc_under_different_chains_does_not_conflict(self):
+        def _file(top):
+            return ParsedFile(
+                header=None,
+                tests=[
+                    ParsedTest(annotations={"topic": top}, block_line=1, level=0),
+                    ParsedTest(annotations={"topic": "B", "desc": "Same"},
+                               block_line=3, level=1),
+                ],
+            )
+
+        _order, _descs, _parts, errors = resolve_files([
+            ("a.rs", _file("A")),
+            ("b.rs", _file("C")),
+        ])
+        self.assertEqual(errors, [])
+
 
 if __name__ == "__main__":
     unittest.main()
