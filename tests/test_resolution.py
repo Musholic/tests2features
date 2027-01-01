@@ -50,28 +50,23 @@ class TestResolution(unittest.TestCase):
             errors, [(1, "@desc before any @topic in a file with no @topic")]
         )
 
-    # @case A differing cross-file top-level @desc is an error naming both files and lines
-    def test_cross_file_top_level_desc_conflict(self):
-        def _file(desc, line):
-            return ParsedFile(
-                header=None,
-                tests=[ParsedTest(
-                    annotations={"topic": "Shared", "desc": desc},
-                    block_line=line, level=0,
-                )],
-            )
-
-        _order, _descs, _parts, errors = resolve_files([
-            ("a.rs", _file("First", 1)),
-            ("b.rs", _file("Second", 5)),
-        ])
+    # @case A file intro conflicting with a depth-0 @desc on the same top-level topic is an error
+    def test_intro_conflicting_with_topic_desc_is_error(self):
+        parsed = ParsedFile(
+            header=AnnotationBlock(annotations={"desc": "Intro"}, line=1, level=0),
+            tests=[ParsedTest(
+                annotations={"topic": "T", "desc": "Topic desc"},
+                block_line=3, level=0,
+            )],
+        )
+        _result, errors = resolve_file("f.rs", parsed)
         self.assertEqual(
             errors,
-            ['a.rs:1 vs b.rs:5: conflicting @desc for topic "Shared"'],
+            [(1, 'conflicting file intro and @desc for topic "T"')],
         )
 
-    # @case An identical cross-file top-level @desc repeat is not an error
-    def test_cross_file_top_level_desc_identical_is_fine(self):
+    # @case A repeated cross-file top-level @desc is an error even when the text is identical
+    def test_cross_file_top_level_desc_repeat_is_error_even_when_identical(self):
         def _file(desc):
             return ParsedFile(
                 header=None,
@@ -85,7 +80,10 @@ class TestResolution(unittest.TestCase):
             ("a.rs", _file("Same")),
             ("b.rs", _file("Same")),
         ])
-        self.assertEqual(errors, [])
+        self.assertEqual(
+            errors,
+            ['a.rs:1 vs b.rs:1: conflicting @desc for topic "Shared"'],
+        )
 
 
 if __name__ == "__main__":

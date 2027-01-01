@@ -73,24 +73,49 @@ class TestValidation(unittest.TestCase):
             [("a.rs", 1, "@desc before any @topic in a file with no @topic")],
         )
 
-    # @case A differing cross-file top-level @desc fails naming both files and lines
-    def test_cross_file_top_level_desc_conflict(self):
+    # @case A repeated `@desc` on the same topic fails at the later block even when the text is identical
+    def test_repeated_desc_conflicts_even_when_identical(self):
         errors = _validate([
-            ("b.rs", "/// @topic Shared\n/// @desc Second\n#[test]\nfn b() {}\n"),
-            ("a.rs", "/// @topic Shared\n/// @desc First\n#[test]\nfn a() {}\n"),
+            ("a.rs",
+             "/// @topic T\n/// @desc First\n/// @case A\n#[test]\nfn first() {}\n"
+             "/// @topic T\n/// @desc First\n/// @case B\n#[test]\nfn second() {}\n"),
+        ])
+        self.assertEqual(
+            errors,
+            [("a.rs", 6, 'conflicting @desc for topic "T"')],
+        )
+
+    # @case A file intro conflicting with a depth-0 `@desc` on the same top-level topic fails at the intro's line
+    def test_intro_conflicting_with_topic_desc_fails(self):
+        errors = _validate([
+            ("a.rs",
+             "//! @desc Intro\n"
+             "/// @topic T\n/// @desc Topic desc\n/// @case A\n#[test]\nfn t() {}\n"),
+        ])
+        self.assertEqual(
+            errors,
+            [("a.rs", 1, 'conflicting file intro and @desc for topic "T"')],
+        )
+
+    # @case A second `@desc` before any `@topic` in the same file fails even when the text is identical
+    def test_repeated_identical_intro_fails(self):
+        errors = _validate([
+            ("a.rs",
+             "//! @desc Intro\n\n/// @desc Intro\n\n"
+             "/// @topic T\n/// @case A\n#[test]\nfn t() {}\n"),
+        ])
+        self.assertEqual(errors, [("a.rs", 3, "conflicting file intro")])
+
+    # @case A repeated cross-file top-level @desc fails naming both files and lines even when the text is identical
+    def test_cross_file_top_level_desc_repeat_fails_even_when_identical(self):
+        errors = _validate([
+            ("b.rs", "/// @topic Shared\n/// @desc Same\n#[test]\nfn b() {}\n"),
+            ("a.rs", "/// @topic Shared\n/// @desc Same\n#[test]\nfn a() {}\n"),
         ])
         self.assertEqual(
             errors,
             [("b.rs", 1, 'a.rs:1 vs b.rs:1: conflicting @desc for topic "Shared"')],
         )
-
-    # @case An identical cross-file top-level @desc repeat does not fail
-    def test_cross_file_top_level_desc_identical_is_fine(self):
-        errors = _validate([
-            ("b.rs", "/// @topic Shared\n/// @desc Same\n#[test]\nfn b() {}\n"),
-            ("a.rs", "/// @topic Shared\n/// @desc Same\n#[test]\nfn a() {}\n"),
-        ])
-        self.assertEqual(errors, [])
 
     # @case An unknown tag fails at the block's line
     def test_unknown_tag_fails(self):
@@ -115,39 +140,6 @@ class TestValidation(unittest.TestCase):
             errors,
             [("a.rs", 1, "dangling @case without a resolved topic")],
         )
-
-    # @case A topic's `@desc` defined twice with different text fails at the later block
-    def test_conflicting_desc_at_later_block(self):
-        errors = _validate([
-            ("a.rs",
-             "/// @topic T\n/// @desc First\n/// @case A\n#[test]\nfn first() {}\n"
-             "/// @topic T\n/// @desc Second\n/// @case B\n#[test]\nfn second() {}\n"),
-        ])
-        self.assertEqual(
-            errors,
-            [("a.rs", 6, 'conflicting @desc for topic "T"')],
-        )
-
-    # @case Descs differing in internal whitespace conflict at the later block
-    def test_desc_differing_internal_whitespace_conflicts(self):
-        errors = _validate([
-            ("a.rs",
-             "/// @topic T\n/// @desc First\n///   Second\n/// @case A\n#[test]\nfn first() {}\n"
-             "/// @topic T\n/// @desc First\n///   Se  cond\n/// @case B\n#[test]\nfn second() {}\n"),
-        ])
-        self.assertEqual(
-            errors,
-            [("a.rs", 7, 'conflicting @desc for topic "T"')],
-        )
-
-    # @case A desc differing only in leading whitespace after the tag does not conflict
-    def test_desc_leading_whitespace_only_difference_does_not_conflict(self):
-        errors = _validate([
-            ("a.rs",
-             "/// @topic T\n/// @desc First\n/// @case A\n#[test]\nfn first() {}\n"
-             "/// @topic T\n/// @desc   First\n/// @case B\n#[test]\nfn second() {}\n"),
-        ])
-        self.assertEqual(errors, [])
 
     # @case Two files' intro texts for the same top-level topic conflict at the later file
     def test_conflicting_intro_across_files(self):

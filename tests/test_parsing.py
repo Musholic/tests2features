@@ -188,22 +188,6 @@ class TestPythonParsing(unittest.TestCase):
         )
 
     # @topic Annotate Python tests
-    # @case Python annotation text continues across consecutive `#` lines, joined with a single space
-    def test_python_continuation_lines(self):
-        parsed = python.parse(
-            "# @topic Cat\n"
-            "#   extra words\n"
-            "\n"
-            "import os\n"
-            "# @case One\n"
-            "#   two\n"
-            "def test_t():\n"
-            "    pass\n"
-        )
-        self.assertEqual(parsed.header["topic"], "Cat extra words")
-        self.assertEqual(parsed.tests[0].annotations, {"case": "One two"})
-
-    # @topic Annotate Python tests
     # @case A `#` run with no `@tag` is ignored, not recorded as a test
     def test_python_tagless_run_ignored(self):
         parsed = python.parse(

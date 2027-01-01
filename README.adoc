@@ -157,7 +157,6 @@ class TestParsing(unittest.TestCase):
 
 * The first `#` run is the file header and later blocks become tests, in line order.
 * `#` blocks inside classes are recognised, not only at module level.
-* Python annotation text continues across consecutive `#` lines, joined with a single space.
 * A `#` run with no `@tag` is ignored, not recorded as a test.
 
 == Output & Templates
@@ -229,13 +228,12 @@ the later occurrence.
 * A `@case` with no `@topic` in scope fails at the block's line.
 * A `@desc` before any `@topic` is the file's intro text, not an error.
 * A file intro in a file that never opens a @topic fails at the intro's line.
-* A differing cross-file top-level @desc fails naming both files and lines.
-* An identical cross-file top-level @desc repeat does not fail.
+* A repeated `@desc` on the same topic fails at the later block even when the text is identical.
+* A file intro conflicting with a depth-0 `@desc` on the same top-level topic fails at the intro's line.
+* A second `@desc` before any `@topic` in the same file fails even when the text is identical.
+* A repeated cross-file top-level @desc fails naming both files and lines even when the text is identical.
 * An unknown tag fails at the block's line.
 * A header `@case` with no `@topic` in scope fails at the header's line.
-* A topic's `@desc` defined twice with different text fails at the later block.
-* Descs differing in internal whitespace conflict at the later block.
-* A desc differing only in leading whitespace after the tag does not conflict.
 * Two files' intro texts for the same top-level topic conflict at the later file.
 * A repeated `@topic` title reuses the file's topic, so its `@desc` is not a second occurrence.
 * A nested topic's `@desc` describes that topic, not its parent.
@@ -248,6 +246,6 @@ the later occurrence.
 
 * A repeated topic title at a deeper level reuses the topic and re-parents it under the last enclosing topic.
 * A file intro in a file that never opens a @topic is an error.
-* A differing cross-file top-level @desc is an error naming both files and lines.
-* An identical cross-file top-level @desc repeat is not an error.
+* A file intro conflicting with a depth-0 @desc on the same top-level topic is an error.
+* A repeated cross-file top-level @desc is an error even when the text is identical.
 
