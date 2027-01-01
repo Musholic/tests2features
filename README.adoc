@@ -80,6 +80,8 @@ extension.
 * The header topic is never reset by a same-level @topic; both topics nest under it.
 * Decreasing indentation re-attaches a topic to the last enclosing topic, not a deeper sibling.
 * `--no-source-links` keeps prose and bullets but drops footnotes and anchor links.
+* A bare run writes fragments and a template under docs/.
+* The committed template lists catalog includes in reader order, shell usage first.
 
 === Verbatim descriptions
 
@@ -87,13 +89,7 @@ A multi-line `@desc` keeps its raw comment text — newlines and
 fenced snippets intact — from the `@desc` line to the next
 annotation, and a file-header intro uses the same mechanism.
 
-=== Snippets in Python descriptions
-
-[source,python]
-----
-def greet():
-    print("hi")
-----
+* A multi-line @desc is emitted verbatim and a two-line @case is joined.
 
 == Annotating Tests
 
@@ -158,7 +154,6 @@ class TestParsing(unittest.TestCase):
 * The first `#` run is the file header and later blocks become tests, in line order.
 * `#` blocks inside classes are recognised, not only at module level.
 * Python annotation text continues across consecutive `#` lines, joined with a single space.
-* A header run after imports, separated from the tests, still acts as the file header.
 * A `#` run with no `@tag` is ignored, not recorded as a test.
 
 == Output & Templates
@@ -175,7 +170,6 @@ anchors, preserving your ordering.
 === Trimming embedded listings
 
 * Listings dedent and trim blank edges.
-* Zero-indent listings are left unchanged.
 
 === Embedded sources
 
@@ -229,7 +223,7 @@ the test's line, and conflicting `@desc` values are reported at
 the later occurrence.
 
 * A `@case` with no `@topic` in scope fails at the block's line.
-* A `@desc` with no `@topic` in scope fails at the block's line.
+* A `@desc` before any `@topic` is the file's intro text, not an error.
 * An unknown tag fails at the block's line.
 * A header `@case` with no `@topic` in scope fails at the header's line.
 * A topic's `@desc` defined twice with different text fails at the later block.
@@ -241,4 +235,7 @@ the later occurrence.
 * Validation errors are sorted by path then line on stderr, and nothing is written.
 * A stale include and a duplicated include each fail the run.
 * `--no-source-links` together with `--embed-source` fails with a clear error.
+
+
+== Resolving topic trees
 

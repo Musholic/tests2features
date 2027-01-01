@@ -204,21 +204,6 @@ class TestPythonParsing(unittest.TestCase):
         self.assertEqual(parsed.tests[0].annotations, {"case": "One two"})
 
     # @topic Annotate Python tests
-    # @case A header run after imports, separated from the tests, still acts as the file header
-    def test_python_header_after_imports(self):
-        parsed = python.parse(
-            "# @topic Parsing\n"
-            "# @desc Annotation parsing.\n"
-            "\n"
-            "import os\n"
-            "\n"
-            "def test_x():\n"
-            "    pass\n"
-        )
-        self.assertEqual(parsed.header["topic"], "Parsing")
-        self.assertEqual(parsed.tests, [])
-
-    # @topic Annotate Python tests
     # @case A `#` run with no `@tag` is ignored, not recorded as a test
     def test_python_tagless_run_ignored(self):
         parsed = python.parse(

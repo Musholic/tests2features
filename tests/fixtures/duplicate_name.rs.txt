@@ -1,0 +1,11 @@
+//! @topic Duplicate backings
+
+/// @topic A feature backed by the same test name twice
+/// @desc Both same-name backings are kept and listed in one footnote.
+/// @case Repeated backing
+#[test]
+fn test_same_name() { /* ... */ }
+
+/// @case Repeated backing
+#[test]
+fn test_same_name() { /* ... */ }

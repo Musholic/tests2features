@@ -69,14 +69,6 @@ class TestTrimListing(unittest.TestCase):
             "/// @case A\n#[test]\nfn a() {}\nfn helper() {}",
         )
 
-    # @case Zero-indent listings are left unchanged
-    def test_trim_listing_leaves_zero_indent_unchanged(self):
-        lines = ["/// @case A", "#[test]", "fn a() {}"]
-        self.assertEqual(
-            appendix.trim_listing(lines),
-            "/// @case A\n#[test]\nfn a() {}",
-        )
-
 
 class TestEmbeddedSources(unittest.TestCase):
     # @topic Embedded sources

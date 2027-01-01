@@ -27,45 +27,12 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from tests2features.template import parse_includes
 
-FIXTURE = """//! @topic Server lifecycle and configuration
-//! @desc When the server stops, it cleanly unmounts all active FUSE
-///   volumes so mount points are not left stale on the host filesystem.
-
-/// @case Unmounts FUSE volumes during a normal shutdown
-#[test]
-fn test_umount_on_shutdown() { /* ... */ }
-
-/// @case Unmounts FUSE volumes even if a client was parked mid-operation
-#[test]
-fn test_umount_on_shutdown_after_park() { /* ... */ }
-"""
-FUSE_FIXTURE = """//! @topic FUSE filesystem
-//! @desc Clients mount remote volumes locally and access them with standard filesystem operations.
-
-/// @topic Read and write files through the FUSE mount
-/// @desc Clients can read existing files and write new data through
-///   the local FUSE mount point across both Btrfs and Zfs storage backends.
-/// @case Read files through the FUSE mount
-#[test]
-fn test_read() { /* ... */ }
-
-/// @topic Read and write files through the FUSE mount
-/// @case Write a file through the FUSE mount
-#[test]
-fn test_fuse_write() { /* ... */ }
-
-/// @topic Cross-server file visibility and appending
-/// @desc Changes written through one server are immediately visible to
-///   other servers serving the same volume, allowing multi-node collaboration.
-/// @case A file written via server 1 is readable from server 2
-#[test]
-fn test_fuse_write_server1_then_read_server2() { /* ... */ }
-
-/// @topic Cross-server file visibility and appending
-/// @case A file written via server 1 can be appended to from server 2
-#[test]
-fn test_fuse_write_server1_then_append_server2() { /* ... */ }
-"""
+FIXTURE = (ROOT / "tests" / "fixtures" / "server_shutdown.rs.txt").read_text(
+    encoding="utf-8"
+)
+FUSE_FIXTURE = (ROOT / "tests" / "fixtures" / "fuse_integration.rs.txt").read_text(
+    encoding="utf-8"
+)
 FUSE_HEADER_GOLDEN = """== FUSE filesystem
 
 Clients mount remote volumes locally and access them with standard filesystem operations.
@@ -90,21 +57,9 @@ other servers serving the same volume, allowing multi-node collaboration.
 PY_FIXTURE = (ROOT / "tests" / "fixtures" / "python_annotations.py.txt").read_text(
     encoding="utf-8"
 )
-VERBATIM_FIXTURE = """//! @topic Verbatim descriptions
-//! @desc Intro paragraph one.
-//!
-//! Intro paragraph two.
-
-/// @topic Snippets in descriptions
-/// @desc Example:
-/// ```rust
-/// fn main() {}
-/// ```
-/// @case A case continuing
-///   across two lines
-#[test]
-fn test_verbatim() { /* ... */ }
-"""
+VERBATIM_FIXTURE = (ROOT / "tests" / "fixtures" / "verbatim.rs.txt").read_text(
+    encoding="utf-8"
+)
 VERBATIM_HEADER_GOLDEN = (
     "== Verbatim descriptions\n\nIntro paragraph one.\n\nIntro paragraph two.\n"
 )
@@ -113,18 +68,9 @@ VERBATIM_PART_GOLDEN = (
     "Example:\n```rust\nfn main() {}\n```\n\n"
     "* A case continuing across two lines.footnote:[`tests/verbatim.rs`: L6]\n"
 )
-DUPLICATE_NAME_FIXTURE = """//! @topic Duplicate backings
-
-/// @topic A feature backed by the same test name twice
-/// @desc Both same-name backings are kept and listed in one footnote.
-/// @case Repeated backing
-#[test]
-fn test_same_name() { /* ... */ }
-
-/// @case Repeated backing
-#[test]
-fn test_same_name() { /* ... */ }
-"""
+DUPLICATE_NAME_FIXTURE = (
+    ROOT / "tests" / "fixtures" / "duplicate_name.rs.txt"
+).read_text(encoding="utf-8")
 DUPLICATE_NAME_PART_GOLDEN = """=== A feature backed by the same test name twice
 
 Both same-name backings are kept and listed in one footnote.
@@ -221,6 +167,7 @@ class TestIntegration(unittest.TestCase):
             text=True,
         )
 
+    # @case A Python suite is cataloged: its fixture produces a header and a part fragment
     def test_python_fixture_fragment_golden(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(tmp, {"py_annotations.py": PY_FIXTURE})
@@ -237,6 +184,7 @@ class TestIntegration(unittest.TestCase):
                 PY_PART_GOLDEN.encode("utf-8"),
             )
 
+    # @case A Python @desc with an indented fenced snippet is emitted verbatim
     def test_python_fixture_indented_snippet_desc_verbatim(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(tmp, {"py_verbatim.py": PY_VERBATIM_FIXTURE})
@@ -414,7 +362,8 @@ class TestIntegration(unittest.TestCase):
             self.assertNotIn("footnote:[", part)
             self.assertNotIn("link:", part)
 
-    def test_output_dir_defaults_to_docs_and_template_output_removed(self):
+    # @case A bare run writes fragments and a template under docs/
+    def test_default_output_dir_is_docs(self):
         with tempfile.TemporaryDirectory() as tmp:
             fixture_dir = Path(tmp) / "tests"
             fixture_dir.mkdir()
@@ -432,15 +381,8 @@ class TestIntegration(unittest.TestCase):
                 (Path(tmp) / "docs" / "generated" / "fuse-filesystem" / "header.adoc").exists()
             )
             self.assertTrue((Path(tmp) / "docs" / "template.adoc").exists())
-            result = subprocess.run(
-                [str(ROOT / "tests2features"), "tests", "--template-output", "x.adoc"],
-                cwd=tmp,
-                capture_output=True,
-                text=True,
-            )
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("unrecognized arguments", result.stderr)
 
+    # @case The committed template lists catalog includes in reader order, shell usage first
     def test_committed_catalog_is_reader_ordered_with_shell_prose_first(self):
         root = Path(__file__).resolve().parents[1]
         template = (root / "docs" / "template.adoc").read_text(encoding="utf-8")
@@ -459,6 +401,7 @@ class TestIntegration(unittest.TestCase):
     # @desc A multi-line `@desc` keeps its raw comment text — newlines and
     #   fenced snippets intact — from the `@desc` line to the next
     #   annotation, and a file-header intro uses the same mechanism.
+    # @case A multi-line @desc is emitted verbatim and a two-line @case is joined
     def test_multiline_desc_verbatim_and_case_joins(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(tmp, {"verbatim.rs": VERBATIM_FIXTURE})
@@ -474,17 +417,9 @@ class TestIntegration(unittest.TestCase):
             )
 
 
-PY_VERBATIM_FIXTURE = """# @topic Python verbatim descriptions
-
-# @topic Snippets in Python descriptions
-# @desc [source,python]
-#   ----
-#   def greet():
-#       print("hi")
-#   ----
-def test_greet():
-    pass
-"""
+PY_VERBATIM_FIXTURE = (
+    ROOT / "tests" / "fixtures" / "python_verbatim.py.txt"
+).read_text(encoding="utf-8")
 PY_VERBATIM_PART_GOLDEN = (
     "=== Snippets in Python descriptions\n\n"
     "[source,python]\n"

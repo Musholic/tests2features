@@ -1,3 +1,4 @@
+# @topic Resolving topic trees
 import sys
 import unittest
 from pathlib import Path
@@ -9,6 +10,7 @@ from tests2features.resolution import resolve_file
 
 
 class TestResolution(unittest.TestCase):
+    # @case A repeated topic title at a deeper level reuses the topic and re-parents it under the last enclosing topic
     def test_repeated_title_at_deeper_level_terminates_and_reparents(self):
         # A repeated title reappears at a deeper level while a deeper
         # sibling (B) is open: it must reuse topic A, truncate A's stack

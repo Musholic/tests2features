@@ -62,3 +62,7 @@ include::generated/validation/header.adoc[]
 include::generated/validation/tests/test_validation.adoc[]
 
 include::revision.adoc[]
+
+include::generated/resolving-topic-trees/header.adoc[]
+
+include::generated/resolving-topic-trees/tests/test_resolution.adoc[]

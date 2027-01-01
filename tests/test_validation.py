@@ -53,7 +53,7 @@ class TestValidation(unittest.TestCase):
             [("a.rs", 1, "dangling @case without a resolved topic")],
         )
 
-    # @case A `@desc` with no `@topic` in scope fails at the block's line
+    # @case A `@desc` before any `@topic` is the file's intro text, not an error
     def test_dangling_desc_without_topic_is_intro_not_error(self):
         # A @desc before any @topic is the file's intro text, not an error.
         errors = _validate([

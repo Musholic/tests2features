@@ -1,0 +1,14 @@
+//! @topic Verbatim descriptions
+//! @desc Intro paragraph one.
+//!
+//! Intro paragraph two.
+
+/// @topic Snippets in descriptions
+/// @desc Example:
+/// ```rust
+/// fn main() {}
+/// ```
+/// @case A case continuing
+///   across two lines
+#[test]
+fn test_verbatim() { /* ... */ }
