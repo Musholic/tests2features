@@ -76,15 +76,18 @@ extension.
 * Duplicate test names in one file keep both backings: one bullet lists both in its footnote.
 * A top-level topic description defined on a second file still counts for the shared header.
 * Nested topic headings repeat across parts when files share a sub-topic.
+* One file with two distinct level-0 topic roots produces one part file per root.
+* The header topic is never reset by a same-level @topic; both topics nest under it.
+* Decreasing indentation re-attaches a topic to the last enclosing topic, not a deeper sibling.
 * `--no-source-links` keeps prose and bullets but drops footnotes and anchor links.
 
-==== Verbatim descriptions
+=== Verbatim descriptions
 
 A multi-line `@desc` keeps its raw comment text — newlines and
 fenced snippets intact — from the `@desc` line to the next
 annotation, and a file-header intro uses the same mechanism.
 
-===== Snippets in Python descriptions
+=== Snippets in Python descriptions
 
 [source,python]
 ----
@@ -129,7 +132,7 @@ fn test_read_file() {
 * The first `//!` run is the file header; later `//!` runs are ignored.
 * Verbatim @desc continuations lose their common leading indent.
 
-==== Annotate Python tests
+=== Annotate Python tests
 
 Python tests use `#` comment blocks, at module level or
   inside classes. The tags are the same three — `@topic`, `@desc`,
@@ -169,12 +172,12 @@ anchors, preserving your ordering.
 
 * Test ranges split at detected test annotation blocks.
 
-==== Trimming embedded listings
+=== Trimming embedded listings
 
 * Listings dedent and trim blank edges.
 * Zero-indent listings are left unchanged.
 
-===== Embedded sources
+=== Embedded sources
 
 * `--embed-source` links backings inline as numbered anchor links.
 * `--embed-source` writes a test sources appendix and appends its include last.
@@ -184,19 +187,19 @@ anchors, preserving your ordering.
 
 * Topic titles slugify to directory names: lowercase, hyphens for spaces, punctuation dropped.
 
-==== Inserting missing includes
+=== Inserting missing includes
 
 * A missing include of an existing category lands after that category's last include.
 * A brand-new category falls back to after the last include overall.
 * A template with no includes falls back to the end of the document.
 
-===== Generated files & layout
+=== Generated files & layout
 
 * A Rust fixture produces one header fragment and one part fragment, both golden.
 * A run with no features succeeds and writes no fragments, only the template.
 * A rerun deletes the generated directory's contents before writing, so stale fragments do not survive.
 
-====== Template merging
+=== Template merging
 
 * A missing template is created at the default path with every header and part include in discovery order.
 * A template missing generated includes succeeds and the includes are inserted in place on disk.
@@ -204,7 +207,7 @@ anchors, preserving your ordering.
 * A zero-feature run creates the default template as a header-only skeleton.
 * The appendix include is inserted after existing includes in an in-place template.
 
-======= Standalone & revision output
+=== Standalone & revision output
 
 * The revision stamp fragment carries the git describe output on its Revision line.
 * --no-revision writes an empty revision fragment and no Revision line in standalone output.

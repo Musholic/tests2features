@@ -83,10 +83,15 @@ def parse_block(lines, prefix):
 
 @dataclass
 class AnnotationBlock:
-    """One maximal run of comment lines, with its 1-based start line."""
+    """One maximal run of comment lines, with its 1-based start line.
+
+    ``level`` is the indentation column of the comment marker, uniform
+    across the block; it defines topic nesting (see :mod:`tests2features.resolution`).
+    """
 
     annotations: dict = field(default_factory=dict)
     line: int = 0
+    level: int = 0
 
     def __getitem__(self, key):
         return self.annotations[key]
@@ -96,6 +101,7 @@ class AnnotationBlock:
 class ParsedTest:
     annotations: dict = field(default_factory=dict)
     block_line: int = 0  # 1-based start line of the comment run
+    level: int = 0  # indentation column of the comment marker
 
 
 @dataclass

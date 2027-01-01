@@ -41,17 +41,17 @@ def render_header(topic, description):
 
 
 def render_part(part, base_url=None, embed=False, no_source_links=False):
-    """Part fragment: one file's topic chain, in chain order.
+    """Part fragment: one file's subtree under its top-level topic.
 
-    Headings repeat per part at the topic's chain depth (``===`` and
+    Headings repeat per part at the topic's nesting depth (``===`` and
     deeper); the top-level topic's ``==`` heading lives in the header
     fragment only.
     """
     blocks = []
-    for depth, topic in enumerate(part.topics):
-        if depth == 0:
+    for topic in part.topics:
+        if topic.depth == 0:
             continue
-        blocks.append("%s %s" % ("=" * (depth + 2), topic.title))
+        blocks.append("%s %s" % ("=" * (topic.depth + 2), topic.title))
         if topic.description:
             blocks.append(
                 _description_block(

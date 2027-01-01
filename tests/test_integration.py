@@ -78,7 +78,7 @@ the local FUSE mount point across both Btrfs and Zfs storage backends.
 * Read files through the FUSE mount.footnote:[`tests/fuse_integration.rs`: L4]
 * Write a file through the FUSE mount.footnote:[`tests/fuse_integration.rs`: L11]
 
-==== Cross-server file visibility and appending
+=== Cross-server file visibility and appending
 
 Changes written through one server are immediately visible to
 other servers serving the same volume, allowing multi-node collaboration.
@@ -308,11 +308,11 @@ class TestIntegration(unittest.TestCase):
             result = self._run(tmp, {
                 "a.rs": "//! @topic Cats\n"
                 "/// @topic Shared sub\n/// @case A\n#[test]\nfn a() {}\n"
-                "\n/// @topic First\n/// @desc First feature.\n"
+                "\n    /// @topic First\n/// @desc First feature.\n"
                 "/// @case B\n#[test]\nfn b() {}\n",
                 "b.rs": "//! @topic Cats\n"
                 "/// @topic Shared sub\n/// @case C\n#[test]\nfn c() {}\n"
-                "\n/// @topic Second\n/// @desc Second feature.\n"
+                "\n    /// @topic Second\n/// @desc Second feature.\n"
                 "/// @case D\n#[test]\nfn d() {}\n",
             })
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -328,6 +328,68 @@ class TestIntegration(unittest.TestCase):
                 ("=== Shared sub\n\n* C.footnote:[`tests/b.rs`: L2]\n\n"
                  "==== Second\n\nSecond feature.\n\n"
                  "* D.footnote:[`tests/b.rs`: L7]\n").encode("utf-8"),
+            )
+
+    # @topic Run the generator
+    # @case One file with two distinct level-0 topic roots produces one part file per root
+    def test_two_level_zero_roots_in_one_file_produce_two_parts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._run(tmp, {"tworoots.rs": (
+                "/// @topic Alpha\n/// @case A\n#[test]\nfn a() {}\n"
+                "/// @topic Beta\n/// @case B\n#[test]\nfn b() {}\n"
+            )})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            base = Path(tmp) / "fragments" / "generated"
+            self.assertEqual(
+                (base / "alpha" / "header.adoc").read_text(encoding="utf-8"),
+                "== Alpha\n",
+            )
+            self.assertEqual(
+                (base / "beta" / "header.adoc").read_text(encoding="utf-8"),
+                "== Beta\n",
+            )
+            self.assertTrue((base / "alpha" / "tests" / "tworoots.adoc").exists())
+            self.assertTrue((base / "beta" / "tests" / "tworoots.adoc").exists())
+
+    # @topic Run the generator
+    # @case The header topic is never reset by a same-level @topic; both topics nest under it
+    def test_header_topic_never_reset_by_same_level_topic(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._run(tmp, {"header.rs": (
+                "//! @topic Header topic\n"
+                "/// @topic First\n/// @case A\n#[test]\nfn a() {}\n"
+                "/// @topic Second\n/// @case B\n#[test]\nfn b() {}\n"
+            )})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            part = (
+                Path(tmp) / "fragments" / "generated" / "header-topic" / "tests"
+                / "header.adoc"
+            ).read_bytes()
+            self.assertEqual(
+                part,
+                ("=== First\n\n* A.footnote:[`tests/header.rs`: L2]\n\n"
+                 "=== Second\n\n* B.footnote:[`tests/header.rs`: L6]\n").encode("utf-8"),
+            )
+
+    # @topic Run the generator
+    # @case Decreasing indentation re-attaches a topic to the last enclosing topic, not a deeper sibling
+    def test_shallower_level_re_attaches_to_last_enclosing_topic(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._run(tmp, {"attach.rs": (
+                "//! @topic Root\n"
+                "    /// @topic Deep\n/// @case A\n#[test]\nfn a() {}\n"
+                "\n  /// @topic Mid\n\n    /// @topic Reattached\n/// @case B\n#[test]\nfn b() {}\n"
+            )})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            root_part = (
+                Path(tmp) / "fragments" / "generated" / "root" / "tests"
+                / "attach.adoc"
+            ).read_bytes()
+            self.assertEqual(
+                root_part,
+                ("=== Deep\n\n* A.footnote:[`tests/attach.rs`: L2]\n\n"
+                 "=== Mid\n\n==== Reattached\n\n"
+                 "* B.footnote:[`tests/attach.rs`: L9]\n").encode("utf-8"),
             )
 
     # @topic Run the generator
