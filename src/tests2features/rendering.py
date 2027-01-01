@@ -1,4 +1,4 @@
-"""AsciiDoc rendering: one header fragment per top-level topic, one part per file."""
+"""AsciiDoc rendering: one fragment per topic at every level of the chain."""
 
 from .appendix import anchor_for
 
@@ -42,40 +42,19 @@ def _case_bullets(cases, base_url, embed, no_source_links):
     )
 
 
-def render_header(topic, description, cases=None, base_url=None, embed=False,
-                  no_source_links=False):
-    """Header fragment: the ``==`` heading, the description, and the
-    top-level topic's own cases as bullets."""
-    blocks = ["== %s" % topic]
+def render_topic(title, depth, description=None, cases=None, un_cased=None,
+                 base_url=None, embed=False, no_source_links=False):
+    """One topic's fragment: its heading at its nesting depth (``==`` at
+    depth 0), its description, and its own cases as bullets."""
+    blocks = ["%s %s" % ("=" * (depth + 2), title)]
     if description:
-        blocks.append(description)
+        blocks.append(
+            _description_block(description, un_cased, base_url, embed, no_source_links)
+        )
+    elif un_cased:
+        footnote = _footnote(un_cased, base_url, embed, no_source_links)
+        if footnote:
+            blocks.append(footnote)
     if cases:
         blocks.append(_case_bullets(cases, base_url, embed, no_source_links))
-    return "\n\n".join(blocks) + "\n"
-
-
-def render_part(part, base_url=None, embed=False, no_source_links=False):
-    """Part fragment: one file's subtree under its top-level topic.
-
-    Headings repeat per part at the topic's nesting depth (``===`` and
-    deeper); the top-level topic's ``==`` heading lives in the header
-    fragment only.
-    """
-    blocks = []
-    for topic in part.topics:
-        if topic.depth == 0:
-            continue
-        blocks.append("%s %s" % ("=" * (topic.depth + 2), topic.title))
-        if topic.description:
-            blocks.append(
-                _description_block(
-                    topic.description, topic.un_cased, base_url, embed, no_source_links
-                )
-            )
-        elif topic.un_cased:
-            footnote = _footnote(topic.un_cased, base_url, embed, no_source_links)
-            if footnote:
-                blocks.append(footnote)
-        if topic.cases:
-            blocks.append(_case_bullets(topic.cases, base_url, embed, no_source_links))
     return "\n\n".join(blocks) + "\n"

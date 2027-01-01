@@ -37,15 +37,15 @@ FUSE_HEADER_GOLDEN = """== FUSE filesystem
 
 Clients mount remote volumes locally and access them with standard filesystem operations.
 """
-FUSE_PART_GOLDEN = """=== Read and write files through the FUSE mount
+FUSE_READ_WRITE_GOLDEN = """=== Read and write files through the FUSE mount
 
 Clients can read existing files and write new data through
 the local FUSE mount point across both Btrfs and Zfs storage backends.
 
 * Read files through the FUSE mount.footnote:[`tests/fuse_integration.rs`: L4]
 * Write a file through the FUSE mount.footnote:[`tests/fuse_integration.rs`: L11]
-
-=== Cross-server file visibility and appending
+"""
+FUSE_CROSS_SERVER_GOLDEN = """=== Cross-server file visibility and appending
 
 Changes written through one server are immediately visible to
 other servers serving the same volume, allowing multi-node collaboration.
@@ -97,13 +97,13 @@ TEMPLATE_GOLDEN = """= Feature catalog
 // The generator updates this file in place, adding missing
 // includes; your reordering is preserved.
 
-include::generated/fuse-filesystem/header.adoc[]
+include::generated/fuse-filesystem.adoc[]
 
-include::generated/fuse-filesystem/tests/fuse_integration.adoc[]
+include::generated/fuse-filesystem/read-and-write-files-through-the-fuse-mount.adoc[]
 
-include::generated/server-lifecycle-and-configuration/header.adoc[]
+include::generated/fuse-filesystem/cross-server-file-visibility-and-appending.adoc[]
 
-include::generated/server-lifecycle-and-configuration/tests/server_shutdown.adoc[]
+include::generated/server-lifecycle-and-configuration.adoc[]
 """
 EMBED_APPENDIX_GOLDEN = """== Test sources
 
@@ -167,20 +167,20 @@ class TestIntegration(unittest.TestCase):
             text=True,
         )
 
-    # @case A Python suite is cataloged: its fixture produces a header and a part fragment
+    # @case A Python suite is cataloged: its fixture produces one fragment per topic
     def test_python_fixture_fragment_golden(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(tmp, {"py_annotations.py": PY_FIXTURE})
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stderr, "")
-            base = Path(tmp) / "fragments" / "generated" / "catalog-generation"
+            base = Path(tmp) / "fragments" / "generated"
             self.assertEqual(
-                (base / "header.adoc").read_bytes(),
+                (base / "catalog-generation.adoc").read_bytes(),
                 ("== Catalog generation\n\n"
                  "The generator turns annotations into AsciiDoc.\n").encode("utf-8"),
             )
             self.assertEqual(
-                (base / "tests" / "py_annotations.adoc").read_bytes(),
+                (base / "catalog-generation" / "python-annotation-parsing.adoc").read_bytes(),
                 PY_PART_GOLDEN.encode("utf-8"),
             )
 
@@ -192,12 +192,12 @@ class TestIntegration(unittest.TestCase):
             self.assertEqual(result.stderr, "")
             part = (
                 Path(tmp) / "fragments" / "generated"
-                / "python-verbatim-descriptions" / "tests" / "py_verbatim.adoc"
+                / "python-verbatim-descriptions" / "snippets-in-python-descriptions.adoc"
             ).read_bytes()
             self.assertEqual(part, PY_VERBATIM_PART_GOLDEN.encode("utf-8"))
 
     # @topic Run the generator
-    # @case `--base-url` turns footnote entries inside a part into links to source lines
+    # @case `--base-url` turns footnote entries inside a topic fragment into links to source lines
     def test_base_url_inside_part(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(
@@ -206,8 +206,8 @@ class TestIntegration(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             part = (
-                Path(tmp) / "fragments" / "generated" / "fuse-filesystem" / "tests"
-                / "fuse_integration.adoc"
+                Path(tmp) / "fragments" / "generated" / "fuse-filesystem"
+                / "read-and-write-files-through-the-fuse-mount.adoc"
             ).read_text(encoding="utf-8")
             self.assertIn(
                 "`tests/fuse_integration.rs`: "
@@ -222,13 +222,13 @@ class TestIntegration(unittest.TestCase):
             result = self._run(tmp, {"duplicate_name.rs": DUPLICATE_NAME_FIXTURE})
             self.assertEqual(result.returncode, 0, result.stderr)
             part = (
-                Path(tmp) / "fragments" / "generated" / "duplicate-backings" / "tests"
-                / "duplicate_name.adoc"
+                Path(tmp) / "fragments" / "generated" / "duplicate-backings"
+                / "a-feature-backed-by-the-same-test-name-twice.adoc"
             ).read_bytes()
             self.assertEqual(part, DUPLICATE_NAME_PART_GOLDEN.encode("utf-8"))
 
     # @topic Run the generator
-    # @case A top-level topic description defined on a second file still counts for the shared header
+    # @case A top-level topic description defined on a second file still counts for the shared fragment
     def test_topic_desc_on_second_file_counts_for_header(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(tmp, {
@@ -242,7 +242,7 @@ class TestIntegration(unittest.TestCase):
             })
             self.assertEqual(result.returncode, 0, result.stderr)
             header = (
-                Path(tmp) / "fragments" / "generated" / "shared" / "header.adoc"
+                Path(tmp) / "fragments" / "generated" / "shared.adoc"
             ).read_bytes()
             self.assertEqual(
                 header,
@@ -250,7 +250,7 @@ class TestIntegration(unittest.TestCase):
             )
 
     # @topic Run the generator
-    # @case Nested topic headings repeat across parts when files share a sub-topic
+    # @case A sub-topic shared by two files merges into one fragment with both files' cases
     def test_nested_topic_headings_repeat_across_parts(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(tmp, {
@@ -264,22 +264,30 @@ class TestIntegration(unittest.TestCase):
                 "/// @case D\n#[test]\nfn d() {}\n",
             })
             self.assertEqual(result.returncode, 0, result.stderr)
-            base = Path(tmp) / "fragments" / "generated" / "cats" / "tests"
+            base = Path(tmp) / "fragments" / "generated"
             self.assertEqual(
-                (base / "a.adoc").read_bytes(),
-                ("=== Shared sub\n\n* A.footnote:[`tests/a.rs`: L2]\n\n"
-                 "==== First\n\nFirst feature.\n\n"
+                (base / "cats.adoc").read_bytes(),
+                ("== Cats\n").encode("utf-8"),
+            )
+            self.assertEqual(
+                (base / "cats" / "shared-sub.adoc").read_bytes(),
+                ("=== Shared sub\n\n"
+                 "* A.footnote:[`tests/a.rs`: L2]\n"
+                 "* C.footnote:[`tests/b.rs`: L2]\n").encode("utf-8"),
+            )
+            self.assertEqual(
+                (base / "cats" / "shared-sub" / "first.adoc").read_bytes(),
+                ("==== First\n\nFirst feature.\n\n"
                  "* B.footnote:[`tests/a.rs`: L7]\n").encode("utf-8"),
             )
             self.assertEqual(
-                (base / "b.adoc").read_bytes(),
-                ("=== Shared sub\n\n* C.footnote:[`tests/b.rs`: L2]\n\n"
-                 "==== Second\n\nSecond feature.\n\n"
+                (base / "cats" / "shared-sub" / "second.adoc").read_bytes(),
+                ("==== Second\n\nSecond feature.\n\n"
                  "* D.footnote:[`tests/b.rs`: L7]\n").encode("utf-8"),
             )
 
     # @topic Run the generator
-    # @case One file with two distinct level-0 topic roots produces one part file per root
+    # @case One file with two distinct level-0 topic roots produces one fragment per root
     def test_two_level_zero_roots_in_one_file_produce_two_parts(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(tmp, {"tworoots.rs": (
@@ -289,18 +297,19 @@ class TestIntegration(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             base = Path(tmp) / "fragments" / "generated"
             self.assertEqual(
-                (base / "alpha" / "header.adoc").read_text(encoding="utf-8"),
+                (base / "alpha.adoc").read_text(encoding="utf-8"),
                 "== Alpha\n\n* A.footnote:[`tests/tworoots.rs`: L1]\n",
             )
             self.assertEqual(
-                (base / "beta" / "header.adoc").read_text(encoding="utf-8"),
+                (base / "beta.adoc").read_text(encoding="utf-8"),
                 "== Beta\n\n* B.footnote:[`tests/tworoots.rs`: L5]\n",
             )
-            self.assertTrue((base / "alpha" / "tests" / "tworoots.adoc").exists())
-            self.assertTrue((base / "beta" / "tests" / "tworoots.adoc").exists())
+            self.assertEqual(
+                sorted(p.name for p in base.iterdir()), ["alpha.adoc", "beta.adoc"]
+            )
 
     # @topic Run the generator
-    # @case A direct @case on the file-header topic renders as a bullet in the header fragment
+    # @case A direct @case on the file-header topic renders as a bullet in the topic fragment
     def test_direct_case_on_header_topic_renders_in_header(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(tmp, {"header.rs": (
@@ -309,7 +318,7 @@ class TestIntegration(unittest.TestCase):
             )})
             self.assertEqual(result.returncode, 0, result.stderr)
             header = (
-                Path(tmp) / "fragments" / "generated" / "header-topic" / "header.adoc"
+                Path(tmp) / "fragments" / "generated" / "header-topic.adoc"
             ).read_bytes()
             self.assertEqual(
                 header,
@@ -327,14 +336,18 @@ class TestIntegration(unittest.TestCase):
                 "/// @topic Second\n/// @case B\n#[test]\nfn b() {}\n"
             )})
             self.assertEqual(result.returncode, 0, result.stderr)
-            part = (
-                Path(tmp) / "fragments" / "generated" / "header-topic" / "tests"
-                / "header.adoc"
-            ).read_bytes()
+            base = Path(tmp) / "fragments" / "generated"
             self.assertEqual(
-                part,
-                ("=== First\n\n* A.footnote:[`tests/header.rs`: L2]\n\n"
-                 "=== Second\n\n* B.footnote:[`tests/header.rs`: L6]\n").encode("utf-8"),
+                (base / "header-topic.adoc").read_bytes(),
+                ("== Header topic\n").encode("utf-8"),
+            )
+            self.assertEqual(
+                (base / "header-topic" / "first.adoc").read_bytes(),
+                ("=== First\n\n* A.footnote:[`tests/header.rs`: L2]\n").encode("utf-8"),
+            )
+            self.assertEqual(
+                (base / "header-topic" / "second.adoc").read_bytes(),
+                ("=== Second\n\n* B.footnote:[`tests/header.rs`: L6]\n").encode("utf-8"),
             )
 
     # @topic Run the generator
@@ -347,14 +360,22 @@ class TestIntegration(unittest.TestCase):
                 "\n  /// @topic Mid\n\n    /// @topic Reattached\n/// @case B\n#[test]\nfn b() {}\n"
             )})
             self.assertEqual(result.returncode, 0, result.stderr)
-            root_part = (
-                Path(tmp) / "fragments" / "generated" / "root" / "tests"
-                / "attach.adoc"
-            ).read_bytes()
+            base = Path(tmp) / "fragments" / "generated"
             self.assertEqual(
-                root_part,
-                ("=== Deep\n\n* A.footnote:[`tests/attach.rs`: L2]\n\n"
-                 "=== Mid\n\n==== Reattached\n\n"
+                (base / "root.adoc").read_bytes(),
+                ("== Root\n").encode("utf-8"),
+            )
+            self.assertEqual(
+                (base / "root" / "deep.adoc").read_bytes(),
+                ("=== Deep\n\n* A.footnote:[`tests/attach.rs`: L2]\n").encode("utf-8"),
+            )
+            self.assertEqual(
+                (base / "root" / "mid.adoc").read_bytes(),
+                ("=== Mid\n").encode("utf-8"),
+            )
+            self.assertEqual(
+                (base / "root" / "mid" / "reattached.adoc").read_bytes(),
+                ("==== Reattached\n\n"
                  "* B.footnote:[`tests/attach.rs`: L9]\n").encode("utf-8"),
             )
 
@@ -369,8 +390,8 @@ class TestIntegration(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             part = (
-                Path(tmp) / "fragments" / "generated" / "fuse-filesystem" / "tests"
-                / "fuse_integration.adoc"
+                Path(tmp) / "fragments" / "generated" / "fuse-filesystem"
+                / "read-and-write-files-through-the-fuse-mount.adoc"
             ).read_text(encoding="utf-8")
             self.assertIn("* Read files through the FUSE mount.\n", part)
             self.assertIn(
@@ -396,7 +417,7 @@ class TestIntegration(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertTrue(
-                (Path(tmp) / "docs" / "generated" / "fuse-filesystem" / "header.adoc").exists()
+                (Path(tmp) / "docs" / "generated" / "fuse-filesystem.adoc").exists()
             )
             self.assertTrue((Path(tmp) / "docs" / "template.adoc").exists())
 
@@ -405,13 +426,16 @@ class TestIntegration(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         template = (root / "docs" / "template.adoc").read_text(encoding="utf-8")
         includes = parse_includes(template)
-        headers = [i for i in includes if i.endswith("/header.adoc")]
-        self.assertEqual(headers, [
-            "generated/cli-usage/header.adoc",
-            "generated/annotating-tests/header.adoc",
-            "generated/output-templates/header.adoc",
-            "generated/validation/header.adoc",
-            "generated/resolving-topic-trees/header.adoc",
+        top_level = [
+            i for i in includes
+            if i.startswith("generated/") and "/" not in i[len("generated/"):]
+        ]
+        self.assertEqual(top_level, [
+            "generated/cli-usage.adoc",
+            "generated/annotating-tests.adoc",
+            "generated/output-templates.adoc",
+            "generated/validation.adoc",
+            "generated/resolving-topic-trees.adoc",
         ])
         self.assertIn("./tests2features tests", template)
         self.assertIn("== Quickstart", template)
@@ -425,13 +449,13 @@ class TestIntegration(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             result = self._run(tmp, {"verbatim.rs": VERBATIM_FIXTURE})
             self.assertEqual(result.returncode, 0, result.stderr)
-            base = Path(tmp) / "fragments" / "generated" / "verbatim-descriptions"
+            base = Path(tmp) / "fragments" / "generated"
             self.assertEqual(
-                (base / "header.adoc").read_bytes(),
+                (base / "verbatim-descriptions.adoc").read_bytes(),
                 VERBATIM_HEADER_GOLDEN.encode("utf-8"),
             )
             self.assertEqual(
-                (base / "tests" / "verbatim.adoc").read_bytes(),
+                (base / "verbatim-descriptions" / "snippets-in-descriptions.adoc").read_bytes(),
                 VERBATIM_PART_GOLDEN.encode("utf-8"),
             )
 

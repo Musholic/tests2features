@@ -70,45 +70,86 @@ def _revision():
     return result.stdout.strip()
 
 
+class _MergedTopic:
+    """One topic's content merged across every file annotating it."""
+
+    def __init__(self, title, depth):
+        self.title = title
+        self.depth = depth
+        self.description = None
+        self.cases = {}
+        self.un_cased = []
+        self.children = []
+
+
+def _title_chain(topic):
+    """(title, ...) from the top-level topic down to *topic*."""
+    chain = []
+    while topic is not None:
+        chain.append(topic.title)
+        topic = topic.parent
+    return tuple(reversed(chain))
+
+
+def _merge_topic(topic, description, topic_parts):
+    """Merge one top-level topic's parts into a topic tree.
+
+    A topic shared by several files lands in one node: the first file's
+    description wins, cases and uncased backings concatenate in file
+    discovery order.
+    """
+    root = _MergedTopic(topic, 0)
+    root.description = description
+    by_chain = {(topic,): root}
+    for part in topic_parts:
+        for part_topic in part.topics:
+            chain = _title_chain(part_topic)
+            node = by_chain.get(chain)
+            if node is None:
+                node = _MergedTopic(part_topic.title, part_topic.depth)
+                by_chain[chain] = node
+                by_chain[_title_chain(part_topic.parent)].children.append(node)
+            if node.description is None:
+                node.description = part_topic.description
+            for case, backings in part_topic.cases.items():
+                node.cases.setdefault(case, []).extend(backings)
+            node.un_cased.extend(part_topic.un_cased)
+    return root
+
+
+def _emit_topic_fragments(node, slugs, fragments, base_url, embed, no_source_links):
+    """Append *node* and its children, parent before children, in reader order."""
+    path = "generated/%s.adoc" % "/".join(template.slugify(s) for s in slugs)
+    fragments.append((
+        path,
+        rendering.render_topic(
+            node.title, node.depth, node.description, node.cases, node.un_cased,
+            base_url=base_url, embed=embed, no_source_links=no_source_links,
+        ),
+        slugs[0],
+    ))
+    for child in node.children:
+        _emit_topic_fragments(
+            child, slugs + (child.title,), fragments, base_url, embed, no_source_links
+        )
+
+
 def _fragments(topic_order, topic_descs, parts, base_url, embed=False,
                no_source_links=False):
-    """(output-relative fragment path, content, topic) per header and part.
+    """(output-relative fragment path, content, top-level topic) per topic.
 
-    Ordered by top-level topic (first-seen discovery order), header before
-    its parts, parts in file discovery order.
+    One fragment per topic at every level, path = the topic's slug chain
+    joined with "/"; ordered by top-level topic (first-seen discovery
+    order), parent before its children, children in first-seen order.
     """
     fragments = []
     for topic in topic_order:
         topic_parts = [part for part in parts if part.topic == topic]
         if not topic_parts:
             continue
-        slug = template.slugify(topic)
-        cases = {}
-        for part in topic_parts:
-            for case, backings in part.topics[0].cases.items():
-                cases.setdefault(case, []).extend(backings)
-        fragments.append((
-            "generated/%s/header.adoc" % slug,
-            rendering.render_header(
-                topic, topic_descs.get(topic), cases, base_url=base_url,
-                embed=embed, no_source_links=no_source_links,
-            ),
-            topic,
-        ))
-        for part in topic_parts:
-            stem = part.path
-            for suffix in (".rs", ".py"):
-                if stem.endswith(suffix):
-                    stem = stem[: -len(suffix)]
-                    break
-            fragments.append((
-                "generated/%s/%s.adoc" % (slug, stem),
-                rendering.render_part(
-                    part, base_url=base_url, embed=embed,
-                    no_source_links=no_source_links,
-                ),
-                part.topic,
-            ))
+        root = _merge_topic(topic, topic_descs.get(topic), topic_parts)
+        _emit_topic_fragments(root, (topic,), fragments, base_url, embed,
+                              no_source_links)
     return fragments
 
 

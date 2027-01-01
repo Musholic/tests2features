@@ -195,9 +195,9 @@ class TestValidation(unittest.TestCase):
     def test_template_stale_and_duplicate_includes_fail(self):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "catalog.adoc").write_text(
-                "include::fragments/generated/fuse-filesystem/header.adoc[]\n"
-                "include::fragments/generated/fuse-filesystem/header.adoc[]\n"
-                "include::fragments/gone/header.adoc[]\n",
+                "include::fragments/generated/fuse-filesystem.adoc[]\n"
+                "include::fragments/generated/fuse-filesystem.adoc[]\n"
+                "include::fragments/gone.adoc[]\n",
                 encoding="utf-8",
             )
             result = _run(

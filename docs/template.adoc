@@ -37,32 +37,46 @@ fn test_umount_on_shutdown() { /* ... */ }
 ./tests2features tests
 ----
 
-By default, this writes AsciiDoc topic fragments into `docs/generated/`,
-stamps `docs/revision.adoc`, and creates `docs/template.adoc` combining
-everything into a single document.
+By default, this writes one AsciiDoc fragment per topic into
+`docs/generated/`, stamps `docs/revision.adoc`, and creates
+`docs/template.adoc` combining everything into a single document.
 
-include::generated/cli-usage/header.adoc[]
+include::generated/cli-usage.adoc[]
 
-include::generated/cli-usage/tests/test_discovery.adoc[]
+include::generated/cli-usage/find-your-test-files.adoc[]
 
-include::generated/cli-usage/tests/test_integration.adoc[]
+include::generated/cli-usage/run-the-generator.adoc[]
 
-include::generated/annotating-tests/header.adoc[]
+include::generated/cli-usage/verbatim-descriptions.adoc[]
 
-include::generated/annotating-tests/tests/test_parsing.adoc[]
+include::generated/annotating-tests.adoc[]
 
-include::generated/output-templates/header.adoc[]
+include::generated/annotating-tests/annotate-rust-tests.adoc[]
 
-include::generated/output-templates/tests/test_appendix.adoc[]
+include::generated/annotating-tests/annotate-python-tests.adoc[]
 
-include::generated/output-templates/tests/test_template.adoc[]
+include::generated/output-templates.adoc[]
 
-include::generated/validation/header.adoc[]
+include::generated/output-templates/embedding-test-sources.adoc[]
 
-include::generated/validation/tests/test_validation.adoc[]
+include::generated/output-templates/trimming-embedded-listings.adoc[]
+
+include::generated/output-templates/embedded-sources.adoc[]
+
+include::generated/output-templates/slugifying-topic-titles.adoc[]
+
+include::generated/output-templates/inserting-missing-includes.adoc[]
+
+include::generated/output-templates/generated-files-layout.adoc[]
+
+include::generated/output-templates/template-merging.adoc[]
+
+include::generated/output-templates/standalone-revision-output.adoc[]
+
+include::generated/validation.adoc[]
+
+include::generated/validation/every-run-validates-before-writing.adoc[]
 
 include::revision.adoc[]
 
-include::generated/resolving-topic-trees/header.adoc[]
-
-include::generated/resolving-topic-trees/tests/test_resolution.adoc[]
+include::generated/resolving-topic-trees.adoc[]

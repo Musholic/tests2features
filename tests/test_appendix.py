@@ -81,8 +81,8 @@ class TestEmbeddedSources(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             part = (
-                Path(tmp) / "fragments" / "generated" / "fuse-filesystem" / "tests"
-                / "fuse_integration.adoc"
+                Path(tmp) / "fragments" / "generated" / "fuse-filesystem"
+                / "read-and-write-files-through-the-fuse-mount.adoc"
             ).read_text(encoding="utf-8")
             self.assertIn(
                 "* Read files through the FUSE mount."
@@ -111,8 +111,9 @@ class TestEmbeddedSources(unittest.TestCase):
                 ("= Feature catalog\n:toc:\n:source-highlighter: highlight.js\n\n"
                  "// The generator updates this file in place, adding missing\n"
                  "// includes; your reordering is preserved.\n\n"
-                 "include::generated/fuse-filesystem/header.adoc[]\n\n"
-                 "include::generated/fuse-filesystem/tests/fuse_integration.adoc[]\n\n"
+                 "include::generated/fuse-filesystem.adoc[]\n\n"
+                 "include::generated/fuse-filesystem/read-and-write-files-through-the-fuse-mount.adoc[]\n\n"
+                 "include::generated/fuse-filesystem/cross-server-file-visibility-and-appending.adoc[]\n\n"
                  "include::generated/test-sources.adoc[]\n").encode("utf-8"),
             )
 

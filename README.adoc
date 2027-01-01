@@ -37,9 +37,9 @@ fn test_umount_on_shutdown() { /* ... */ }
 ./tests2features tests
 ----
 
-By default, this writes AsciiDoc topic fragments into `docs/generated/`,
-stamps `docs/revision.adoc`, and creates `docs/template.adoc` combining
-everything into a single document.
+By default, this writes one AsciiDoc fragment per topic into
+`docs/generated/`, stamps `docs/revision.adoc`, and creates
+`docs/template.adoc` combining everything into a single document.
 
 == CLI & Usage
 
@@ -61,7 +61,7 @@ tests2features INPUTS... [OPTIONS]
                         git describe stamp (default: off)
 ----
 
-* A Python suite is cataloged: its fixture produces a header and a part fragment.
+* A Python suite is cataloged: its fixture produces one fragment per topic.
 * A Python @desc with an indented fenced snippet is emitted verbatim.
 
 === Find your test files
@@ -75,12 +75,12 @@ extension.
 
 === Run the generator
 
-* `--base-url` turns footnote entries inside a part into links to source lines.
+* `--base-url` turns footnote entries inside a topic fragment into links to source lines.
 * Duplicate test names in one file keep both backings: one bullet lists both in its footnote.
-* A top-level topic description defined on a second file still counts for the shared header.
-* Nested topic headings repeat across parts when files share a sub-topic.
-* One file with two distinct level-0 topic roots produces one part file per root.
-* A direct @case on the file-header topic renders as a bullet in the header fragment.
+* A top-level topic description defined on a second file still counts for the shared fragment.
+* A sub-topic shared by two files merges into one fragment with both files' cases.
+* One file with two distinct level-0 topic roots produces one fragment per root.
+* A direct @case on the file-header topic renders as a bullet in the topic fragment.
 * The header topic is never reset by a same-level @topic; both topics nest under it.
 * Decreasing indentation re-attaches a topic to the last enclosing topic, not a deeper sibling.
 * `--no-source-links` keeps prose and bullets but drops footnotes and anchor links.
@@ -192,13 +192,13 @@ anchors, preserving your ordering.
 
 === Generated files & layout
 
-* A Rust fixture produces one header fragment and one part fragment, both golden.
+* A Rust fixture produces one fragment per topic, all golden.
 * A run with no features succeeds and writes no fragments, only the template.
 * A rerun deletes the generated directory's contents before writing, so stale fragments do not survive.
 
 === Template merging
 
-* A missing template is created at the default path with every header and part include in discovery order.
+* A missing template is created at the default path with every topic include in discovery order.
 * A template missing generated includes succeeds and the includes are inserted in place on disk.
 * Created templates and in-place inserts separate every include with a blank line.
 * A zero-feature run creates the default template as a header-only skeleton.
@@ -248,4 +248,3 @@ the later occurrence.
 * A file intro in a file that never opens a @topic is an error.
 * A file intro conflicting with a depth-0 @desc on the same top-level topic is an error.
 * A repeated cross-file top-level @desc is an error even when the text is identical.
-

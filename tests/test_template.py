@@ -15,9 +15,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from tests2features.template import _insertion_lines, slugify
 from test_integration import (
     FIXTURE,
+    FUSE_CROSS_SERVER_GOLDEN,
     FUSE_FIXTURE,
     FUSE_HEADER_GOLDEN,
-    FUSE_PART_GOLDEN,
+    FUSE_READ_WRITE_GOLDEN,
     TEMPLATE_GOLDEN,
     ZERO_FEATURE_TEMPLATE_GOLDEN,
 )
@@ -26,17 +27,17 @@ ROOT = Path(__file__).resolve().parents[1]
 
 TEMPLATE = """= T
 
-include::cat-a/header.adoc[]
+include::cat-a.adoc[]
 include::cat-a/part1.adoc[]
-include::cat-b/header.adoc[]
+include::cat-b.adoc[]
 """
 EXPECTED = [
-    ("cat-a", "cat-a/header.adoc"),
+    ("cat-a", "cat-a.adoc"),
     ("cat-a", "cat-a/part1.adoc"),
     ("cat-a", "cat-a/part2.adoc"),
-    ("cat-b", "cat-b/header.adoc"),
+    ("cat-b", "cat-b.adoc"),
     ("cat-b", "cat-b/part2.adoc"),
-    ("cat-c", "cat-c/header.adoc"),
+    ("cat-c", "cat-c.adoc"),
 ]
 
 
@@ -77,7 +78,7 @@ class TestInsertionLines(unittest.TestCase):
 
     # @case A brand-new category falls back to after the last include overall
     def test_new_category_falls_back_after_last_include_overall(self):
-        missing = ["cat-c/header.adoc"]
+        missing = ["cat-c.adoc"]
         self.assertEqual(
             _insertion_lines(TEMPLATE.splitlines(), EXPECTED, missing), [5]
         )
@@ -85,26 +86,30 @@ class TestInsertionLines(unittest.TestCase):
     # @case A template with no includes falls back to the end of the document
     def test_no_includes_falls_back_to_end_of_document(self):
         lines = ["= T", ""]
-        missing = ["cat-a/header.adoc"]
+        missing = ["cat-a.adoc"]
         self.assertEqual(_insertion_lines(lines, EXPECTED, missing), [2])
 
 
 class TestGeneratedFilesAndLayout(unittest.TestCase):
     # @topic Generated files & layout
-    # @case A Rust fixture produces one header fragment and one part fragment, both golden
+    # @case A Rust fixture produces one fragment per topic, all golden
     def test_fuse_fixture_fragments_golden(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = _run(tmp, {"fuse_integration.rs": FUSE_FIXTURE})
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stderr, "")
-            base = Path(tmp) / "fragments" / "generated" / "fuse-filesystem"
+            base = Path(tmp) / "fragments" / "generated"
             self.assertEqual(
-                (base / "header.adoc").read_bytes(),
+                (base / "fuse-filesystem.adoc").read_bytes(),
                 FUSE_HEADER_GOLDEN.encode("utf-8"),
             )
             self.assertEqual(
-                (base / "tests" / "fuse_integration.adoc").read_bytes(),
-                FUSE_PART_GOLDEN.encode("utf-8"),
+                (base / "fuse-filesystem" / "read-and-write-files-through-the-fuse-mount.adoc").read_bytes(),
+                FUSE_READ_WRITE_GOLDEN.encode("utf-8"),
+            )
+            self.assertEqual(
+                (base / "fuse-filesystem" / "cross-server-file-visibility-and-appending.adoc").read_bytes(),
+                FUSE_CROSS_SERVER_GOLDEN.encode("utf-8"),
             )
 
     # @case A run with no features succeeds and writes no fragments, only the template
@@ -134,13 +139,15 @@ class TestGeneratedFilesAndLayout(unittest.TestCase):
                     p.relative_to(Path(tmp) / "fragments" / "generated").as_posix()
                     for p in (Path(tmp) / "fragments" / "generated").rglob("*.adoc")
                 ),
-                ["fuse-filesystem/header.adoc", "fuse-filesystem/tests/fuse_integration.adoc"],
+                ["fuse-filesystem.adoc",
+                 "fuse-filesystem/cross-server-file-visibility-and-appending.adoc",
+                 "fuse-filesystem/read-and-write-files-through-the-fuse-mount.adoc"],
             )
 
 
 class TestTemplateMerging(unittest.TestCase):
     # @topic Template merging
-    # @case A missing template is created at the default path with every header and part include in discovery order
+    # @case A missing template is created at the default path with every topic include in discovery order
     def test_template_created_at_default_path(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = _run(
@@ -159,7 +166,7 @@ class TestTemplateMerging(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "catalog.adoc").write_text(
                 "= Feature catalog\n\n"
-                "include::fragments/generated/fuse-filesystem/header.adoc[]\n",
+                "include::fragments/generated/fuse-filesystem.adoc[]\n",
                 encoding="utf-8",
             )
             result = _run(
@@ -178,10 +185,10 @@ class TestTemplateMerging(unittest.TestCase):
                 if line.startswith("include::")
             ]
             self.assertEqual(includes, [
-                "fragments/generated/fuse-filesystem/header.adoc",
-                "fragments/generated/fuse-filesystem/tests/fuse_integration.adoc",
-                "fragments/generated/server-lifecycle-and-configuration/header.adoc",
-                "fragments/generated/server-lifecycle-and-configuration/tests/server_shutdown.adoc",
+                "fragments/generated/fuse-filesystem.adoc",
+                "fragments/generated/fuse-filesystem/read-and-write-files-through-the-fuse-mount.adoc",
+                "fragments/generated/fuse-filesystem/cross-server-file-visibility-and-appending.adoc",
+                "fragments/generated/server-lifecycle-and-configuration.adoc",
             ])
             self.assertTrue((Path(tmp) / "fragments").exists())
 
@@ -210,7 +217,7 @@ class TestTemplateMerging(unittest.TestCase):
             with tempfile.TemporaryDirectory() as tmp2:
                 (Path(tmp2) / "catalog.adoc").write_text(
                     "= Feature catalog\n\n"
-                    "include::fragments/generated/fuse-filesystem/header.adoc[]\n",
+                    "include::fragments/generated/fuse-filesystem.adoc[]\n",
                     encoding="utf-8",
                 )
                 result = _run(
@@ -247,7 +254,7 @@ class TestTemplateMerging(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "catalog.adoc").write_text(
                 "= Feature catalog\n\n"
-                "include::fragments/generated/fuse-filesystem/header.adoc[]\n",
+                "include::fragments/generated/fuse-filesystem.adoc[]\n",
                 encoding="utf-8",
             )
             result = _run(
