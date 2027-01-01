@@ -63,6 +63,35 @@ class TestValidation(unittest.TestCase):
         ])
         self.assertEqual(errors, [])
 
+    # @case A file intro in a file that never opens a @topic fails at the intro's line
+    def test_intro_without_topic_fails(self):
+        errors = _validate([
+            ("a.rs", "//! @desc Intro\nfn helper() {}\n"),
+        ])
+        self.assertEqual(
+            errors,
+            [("a.rs", 1, "@desc before any @topic in a file with no @topic")],
+        )
+
+    # @case A differing cross-file top-level @desc fails naming both files and lines
+    def test_cross_file_top_level_desc_conflict(self):
+        errors = _validate([
+            ("b.rs", "/// @topic Shared\n/// @desc Second\n#[test]\nfn b() {}\n"),
+            ("a.rs", "/// @topic Shared\n/// @desc First\n#[test]\nfn a() {}\n"),
+        ])
+        self.assertEqual(
+            errors,
+            [("b.rs", 1, 'a.rs:1 vs b.rs:1: conflicting @desc for topic "Shared"')],
+        )
+
+    # @case An identical cross-file top-level @desc repeat does not fail
+    def test_cross_file_top_level_desc_identical_is_fine(self):
+        errors = _validate([
+            ("b.rs", "/// @topic Shared\n/// @desc Same\n#[test]\nfn b() {}\n"),
+            ("a.rs", "/// @topic Shared\n/// @desc Same\n#[test]\nfn a() {}\n"),
+        ])
+        self.assertEqual(errors, [])
+
     # @case An unknown tag fails at the block's line
     def test_unknown_tag_fails(self):
         errors = _validate([

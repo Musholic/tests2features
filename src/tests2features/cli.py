@@ -174,7 +174,13 @@ def main(argv=None):
             print("%s:%s: %s" % (path, line, message), file=sys.stderr)
         return 1
 
-    topic_order, topic_descs, parts = resolution.resolve_files(parsed_files)
+    topic_order, topic_descs, parts, resolution_errors = resolution.resolve_files(
+        parsed_files
+    )
+    if resolution_errors:
+        for message in resolution_errors:
+            print(message, file=sys.stderr)
+        return 1
     fragments = _fragments(
         topic_order, topic_descs, parts, args.base_url,
         embed=args.embed_source, no_source_links=args.no_source_links,

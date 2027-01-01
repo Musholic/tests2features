@@ -7,8 +7,12 @@ tag fails at its block's line. A test whose block and file have no
 ``@topic`` in scope dangles its ``@case`` at the test's line. A topic's
 ``@desc`` is defined at most once: the first-seen value wins and a
 differing later occurrence is a conflict at that later block's line. A
-file's intro text (``@desc`` before any ``@topic``) belongs to the
-file's first top-level topic and conflicts across files the same way.
+top-level topic's header text is shared across files: a differing
+second description is a conflict naming both files and lines. A file's
+intro text (``@desc`` before any ``@topic``) belongs to the
+file's first top-level topic and conflicts across files the same way;
+an intro in a file that never opens a ``@topic`` is an error at the
+intro's line.
 """
 
 from .parsing import _sorted_tests, normalize
@@ -34,11 +38,14 @@ def validate_files(parsed_files):
     ordered = sorted(parsed_files, key=lambda item: item[0])
     # Top-level topic -> first-seen intro text, across files.
     intro_first = {}
+    # Top-level topic -> (first-seen header text, path, line), across files.
+    desc_first = {}
 
     for rel_path, parsed in ordered:
         chain = []
         by_title = {}
         intro = [None]
+        intro_line = [0]
 
         def _topic_for(ann):
             if not ann.get("topic"):
@@ -63,6 +70,7 @@ def validate_files(parsed_files):
             if not chain:
                 if intro[0] is None:
                     intro[0] = desc
+                    intro_line[0] = line
                 elif intro[0] != desc:
                     errors.append((rel_path, line, "conflicting file intro"))
                 return
@@ -73,6 +81,20 @@ def validate_files(parsed_files):
                 errors.append(
                     (rel_path, line, 'conflicting @desc for topic "%s"' % topic.title)
                 )
+            if len(chain) == 1:
+                # Top-level topic: its header text is shared across files.
+                # Same-file repeats are already reported by the
+                # topic.description check above.
+                if topic.title in desc_first:
+                    first_text, first_path, first_line = desc_first[topic.title]
+                    if first_text != desc and first_path != rel_path:
+                        errors.append(
+                            (rel_path, line,
+                             '%s:%d vs %s:%d: conflicting @desc for topic "%s"'
+                             % (first_path, first_line, rel_path, line, topic.title))
+                        )
+                else:
+                    desc_first[topic.title] = (desc, rel_path, line)
 
         header_line = parsed.header.line if parsed.header else 0
         if parsed.header:
@@ -102,5 +124,11 @@ def validate_files(parsed_files):
                     (rel_path, test.block_line,
                      "dangling @case without a resolved topic")
                 )
+
+        if intro[0] is not None and not chain:
+            errors.append(
+                (rel_path, intro_line[0],
+                 "@desc before any @topic in a file with no @topic")
+            )
 
     return sorted(errors, key=lambda e: (e[0], e[1]))

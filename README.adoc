@@ -228,6 +228,9 @@ the later occurrence.
 
 * A `@case` with no `@topic` in scope fails at the block's line.
 * A `@desc` before any `@topic` is the file's intro text, not an error.
+* A file intro in a file that never opens a @topic fails at the intro's line.
+* A differing cross-file top-level @desc fails naming both files and lines.
+* An identical cross-file top-level @desc repeat does not fail.
 * An unknown tag fails at the block's line.
 * A header `@case` with no `@topic` in scope fails at the header's line.
 * A topic's `@desc` defined twice with different text fails at the later block.
@@ -244,4 +247,7 @@ the later occurrence.
 == Resolving topic trees
 
 * A repeated topic title at a deeper level reuses the topic and re-parents it under the last enclosing topic.
+* A file intro in a file that never opens a @topic is an error.
+* A differing cross-file top-level @desc is an error naming both files and lines.
+* An identical cross-file top-level @desc repeat is not an error.
 

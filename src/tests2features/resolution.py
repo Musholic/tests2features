@@ -13,7 +13,8 @@ is truncated (along with everything opened after it) and the topic is re-pushed
 under the last open shallower topic, so a repeated title at a deeper level never
 re-parents under a still-open deeper sibling. A sibling truncated off the stack
 keeps its old depth and is no longer open. ``@desc`` describes the most
-recent topic, or, before any ``@topic``, the file's intro text.
+recent topic, or, before any ``@topic``, the file's intro text; an
+intro in a file that never opens a ``@topic`` is an error.
 ``@case`` attaches a bullet under the most recent topic.
 """
 
@@ -50,6 +51,7 @@ class Part:
 @dataclass
 class FileResolution:
     topic_descs: dict = field(default_factory=dict)  # top-level topic -> header text
+    topic_desc_lines: dict = field(default_factory=dict)  # top-level topic -> line of its header text
     parts: dict = field(default_factory=dict)  # top-level topic -> Part
 
 
@@ -62,8 +64,10 @@ def _apply_block(ann, state):
     own level), ``current`` (the most recently pushed or re-pushed
     Topic, or None), ``header_topic`` (the header's Topic or None), ``intro``
     (str or None), ``top_descs``
-    (top-level topic -> header text), ``errors`` (list of (line,
-    message)). The block's own line is used for its errors.
+    (top-level topic -> header text), ``top_desc_lines``
+    (top-level topic -> line of its header text), ``intro_line`` (line of
+    the file intro, or None), ``errors`` (list of (line, message)). The
+    block's own line is used for its errors.
     """
     errors = []
     line = state["line"]
@@ -101,6 +105,7 @@ def _apply_block(ann, state):
         if not state["chain"]:
             if state["intro"] is None:
                 state["intro"] = desc
+                state["intro_line"] = line
             elif state["intro"] != desc:
                 errors.append((line, "conflicting file intro"))
         else:
@@ -112,6 +117,7 @@ def _apply_block(ann, state):
                 errors.append((line, 'conflicting @desc for topic "%s"' % topic.title))
             if topic.depth == 0:
                 state["top_descs"].setdefault(topic.title, desc)
+                state["top_desc_lines"].setdefault(topic.title, line)
     if ann.get("case"):
         if not state["chain"]:
             errors.append((line, "dangling @case without a resolved topic"))
@@ -139,12 +145,17 @@ def _under(topic, root):
 
 
 def resolve_file(rel_path, parsed):
-    """Resolve one parsed file into per-top-level-topic parts. Independent of other files."""
+    """Resolve one parsed file into per-top-level-topic parts.
+
+    Returns ``(FileResolution, errors)``; *errors* is a list of
+    ``(line, message)``. Independent of other files.
+    """
     chain = []
     by_title = {}
     state = {"chain": chain, "by_title": by_title, "stack": [],
              "current": None, "header_topic": None, "intro": None,
-             "top_descs": {}, "errors": []}
+             "intro_line": None, "top_descs": {}, "top_desc_lines": {},
+             "errors": []}
     saw_test = False
 
     if parsed.header:
@@ -167,11 +178,20 @@ def resolve_file(rel_path, parsed):
         state["backing"] = BackingTest(path=rel_path, line=test.block_line)
         state["errors"].extend(_apply_block(test.annotations, state))
 
+    if state["intro"] is not None and not chain:
+        state["errors"].append(
+            (state["intro_line"],
+             "@desc before any @topic in a file with no @topic")
+        )
     topic_descs = dict(state["top_descs"])
+    topic_desc_lines = dict(state["top_desc_lines"])
     if chain and state["intro"] is not None:
-        topic_descs.setdefault(chain[0].title, state["intro"])
+        if topic_descs.setdefault(chain[0].title, state["intro"]) == state["intro"]:
+            topic_desc_lines.setdefault(chain[0].title, state["intro_line"])
     if not saw_test or not chain:
-        return FileResolution(topic_descs=topic_descs, parts={})
+        return FileResolution(
+            topic_descs=topic_descs, topic_desc_lines=topic_desc_lines, parts={}
+        ), state["errors"]
     parts = {}
     for root in [t for t in chain if t.depth == 0]:
         parts[root.title] = Part(
@@ -181,23 +201,45 @@ def resolve_file(rel_path, parsed):
         for backings in topic.cases.values():
             backings.sort(key=lambda b: b.line)
         topic.un_cased.sort(key=lambda b: b.line)
-    return FileResolution(topic_descs=topic_descs, parts=parts)
+    return FileResolution(
+        topic_descs=topic_descs, topic_desc_lines=topic_desc_lines, parts=parts
+    ), state["errors"]
 
 
 def resolve_files(parsed_files):
     """*parsed_files*: iterable of ``(rel_posix_path, ParsedFile)``.
 
-    Returns ``(topic_order, topic_descs, parts)``: top-level topics in
-    first-seen sorted-discovery order, their shared header texts, and the
-    parts (grouped by top-level topic, files in discovery order).
+    Returns ``(topic_order, topic_descs, parts, errors)``: top-level
+    topics in first-seen sorted-discovery order, their shared header
+    texts, the parts (grouped by top-level topic, files in discovery
+    order), and error messages. A top-level topic's header text is
+    shared across files: a differing second description is an error
+    naming both files and lines; an identical repeat is fine.
     """
     topic_order = []
     topic_descs = {}
     parts = []
+    errors = []
     seen_parts = set()
+    desc_first = {}  # top-level topic -> (text, path, line)
     for rel_path, parsed in sorted(parsed_files, key=lambda item: item[0]):
-        resolution = resolve_file(rel_path, parsed)
+        resolution, file_errors = resolve_file(rel_path, parsed)
+        errors.extend(
+            "%s:%d: %s" % (rel_path, ln, msg) for ln, msg in file_errors
+        )
         for topic, description in resolution.topic_descs.items():
+            line = resolution.topic_desc_lines.get(topic, 0)
+            if topic in desc_first:
+                first_text, first_path, first_line = desc_first[topic]
+                if first_text != description:
+                    errors.append(
+                        (
+                            '%s:%d vs %s:%d: conflicting @desc for topic "%s"'
+                            % (first_path, first_line, rel_path, line, topic)
+                        )
+                    )
+            else:
+                desc_first[topic] = (description, rel_path, line)
             topic_descs.setdefault(topic, description)
         for topic, part in resolution.parts.items():
             if topic not in topic_order:
@@ -207,4 +249,4 @@ def resolve_files(parsed_files):
                 continue
             seen_parts.add(key)
             parts.append(part)
-    return topic_order, topic_descs, parts
+    return topic_order, topic_descs, parts, errors

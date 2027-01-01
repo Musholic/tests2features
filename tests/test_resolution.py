@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from tests2features.parsing import AnnotationBlock, ParsedFile, ParsedTest
-from tests2features.resolution import resolve_file
+from tests2features.resolution import resolve_file, resolve_files
 
 
 class TestResolution(unittest.TestCase):
@@ -27,7 +27,8 @@ class TestResolution(unittest.TestCase):
                            block_line=7, level=8),
             ],
         )
-        result = resolve_file("f.rs", parsed)
+        result, errors = resolve_file("f.rs", parsed)
+        self.assertEqual(errors, [])
 
         self.assertEqual(list(result.parts), ["H"])
         titles = [t.title for t in result.parts["H"].topics]
@@ -37,6 +38,54 @@ class TestResolution(unittest.TestCase):
         self.assertIs(by_title["B"].parent, by_title["A"])
         self.assertEqual(sorted(by_title["A"].cases), ["1", "3"])
         self.assertEqual(sorted(by_title["B"].cases), ["2"])
+
+    # @case A file intro in a file that never opens a @topic is an error
+    def test_intro_without_topic_is_error(self):
+        parsed = ParsedFile(
+            header=AnnotationBlock(annotations={"desc": "Intro"}, line=1, level=0),
+            tests=[],
+        )
+        _result, errors = resolve_file("f.rs", parsed)
+        self.assertEqual(
+            errors, [(1, "@desc before any @topic in a file with no @topic")]
+        )
+
+    # @case A differing cross-file top-level @desc is an error naming both files and lines
+    def test_cross_file_top_level_desc_conflict(self):
+        def _file(desc, line):
+            return ParsedFile(
+                header=None,
+                tests=[ParsedTest(
+                    annotations={"topic": "Shared", "desc": desc},
+                    block_line=line, level=0,
+                )],
+            )
+
+        _order, _descs, _parts, errors = resolve_files([
+            ("a.rs", _file("First", 1)),
+            ("b.rs", _file("Second", 5)),
+        ])
+        self.assertEqual(
+            errors,
+            ['a.rs:1 vs b.rs:5: conflicting @desc for topic "Shared"'],
+        )
+
+    # @case An identical cross-file top-level @desc repeat is not an error
+    def test_cross_file_top_level_desc_identical_is_fine(self):
+        def _file(desc):
+            return ParsedFile(
+                header=None,
+                tests=[ParsedTest(
+                    annotations={"topic": "Shared", "desc": desc},
+                    block_line=1, level=0,
+                )],
+            )
+
+        _order, _descs, _parts, errors = resolve_files([
+            ("a.rs", _file("Same")),
+            ("b.rs", _file("Same")),
+        ])
+        self.assertEqual(errors, [])
 
 
 if __name__ == "__main__":
